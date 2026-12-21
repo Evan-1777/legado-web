@@ -410,7 +410,7 @@ export const PaginatedReader = forwardRef<PaginatedReaderHandle, PaginatedReader
         const base = -pageRef.current * stepPxRef.current;
         track.style.transition =
           pageAnimation === 'slide'
-            ? 'transform 300ms var(--ui-motion-easing-standard)'
+            ? 'transform 300ms var(--ease-apple)'
             : 'none';
         track.style.transform = `translate3d(${base}px, 0, 0)`;
       };
@@ -531,22 +531,20 @@ export const PaginatedReader = forwardRef<PaginatedReaderHandle, PaginatedReader
             }}
           />
         )}
-        <div className="h-full overflow-hidden">
-          <div
-            ref={trackRef}
-            className="paginated-track h-full will-change-transform"
-            style={{
-              columnWidth: colWidthPx > 0 ? `${colWidthPx}px` : undefined,
-              columnGap: `${columnGap}px`,
-              columnFill: 'auto',
-              transform: `translate3d(${translateX}px, 0, 0)`,
-              transition: animateNow
-                ? 'transform var(--ui-motion-duration-normal) var(--ui-motion-easing-standard)'
-                : 'none',
-            }}
-          >
-            <ChapterView chapter={chapter} onImageClick={onImageClick} />
-          </div>
+        <div
+          ref={trackRef}
+          className="paginated-track h-full will-change-transform"
+          style={{
+            columnWidth: colWidthPx > 0 ? `${colWidthPx}px` : undefined,
+            columnGap: `${columnGap}px`,
+            columnFill: 'auto',
+            transform: `translate3d(${translateX}px, 0, 0)`,
+            transition: animateNow
+              ? 'transform 300ms var(--ease-apple)'
+              : 'none',
+          }}
+        >
+          <ChapterView chapter={chapter} onImageClick={onImageClick} />
         </div>
       </div>
     );

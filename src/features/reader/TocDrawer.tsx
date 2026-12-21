@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowUpDown, RefreshCw, Search } from 'lucide-react';
 import type { BookChapter } from '@/api/types';
 import { GlassModal } from '@/components/ui/GlassModal';
 import { IconButton } from '@/components/ui/IconButton';
+import { IconArrowUpDown, IconRefresh, IconSearch } from '@/components/ui/Icons';
 
 export interface TocDrawerProps {
   open: boolean;
@@ -83,7 +83,7 @@ export function TocDrawer({
             active={reversed}
             onClick={() => setReversed((r) => !r)}
           >
-            <ArrowUpDown size={16} />
+            <IconArrowUpDown size={16} />
           </IconButton>
           <IconButton
             ariaLabel="刷新目录"
@@ -92,14 +92,23 @@ export function TocDrawer({
             disabled={refreshing}
             onClick={onRefresh}
           >
-            <RefreshCw size={16} className={refreshing ? 'animate-spin' : undefined} />
+            <IconRefresh
+              size={16}
+              className={refreshing ? 'animate-spin' : undefined}
+            />
           </IconButton>
         </>
       }
     >
-      <div className="toc-search">
-        <div className="toc-search-field">
-          <Search size={14} className="pointer-events-none absolute left-3 opacity-60" />
+      <div
+        className="shrink-0 px-4 py-3"
+        style={{ borderBottom: '1px solid var(--r-divider)' }}
+      >
+        <div className="relative flex items-center">
+          <IconSearch
+            size={14}
+            className="pointer-events-none absolute left-3 opacity-60"
+          />
           <input
             type="search"
             value={query}
@@ -112,7 +121,8 @@ export function TocDrawer({
             }}
             placeholder="搜索章节"
             aria-label="搜索章节"
-            className="toc-search-input"
+            style={{ background: 'var(--r-control)', color: 'var(--r-ink)' }}
+            className="h-[34px] w-full rounded-[10px] border border-transparent pl-8 pr-3 text-[13.5px] placeholder:opacity-55 focus:border-[var(--accent)] focus:outline-none"
           />
         </div>
       </div>
@@ -126,10 +136,15 @@ export function TocDrawer({
             setViewportHeight(el.clientHeight);
           }
         }}
-        className="toc-list min-h-0 flex-1 overflow-y-auto px-2 py-1.5"
+        className="min-h-0 flex-1 overflow-y-auto px-2 py-1.5"
       >
         {items.length === 0 ? (
-          <div className="toc-empty">无匹配章节</div>
+          <div
+            className="py-12 text-center text-[13px]"
+            style={{ color: 'var(--r-ink-muted)' }}
+          >
+            无匹配章节
+          </div>
         ) : (
           <div className="relative w-full" style={{ height: `${totalHeight}px` }}>
             {slice.map((ch, i) => {
@@ -143,15 +158,26 @@ export function TocDrawer({
                     onSelectChapter(ch.index);
                     onOpenChange(false);
                   }}
-                  aria-current={active ? 'true' : undefined}
                   style={{
                     top: `${rowIdx * ROW_HEIGHT}px`,
                     height: `${ROW_HEIGHT}px`,
+                    background: active ? 'var(--accent-soft)' : undefined,
+                    color: active ? 'var(--accent)' : 'var(--r-ink)',
                   }}
-                  className={['toc-row absolute inset-x-0', active ? 'is-active' : ''].join(' ')}
+                  className={[
+                    'absolute inset-x-0 flex items-center justify-between gap-2.5 rounded-[10px] px-3 text-left text-[13.5px] transition-colors',
+                    active ? 'font-semibold' : 'hover:bg-[var(--r-control)]',
+                  ].join(' ')}
                 >
                   <span className="truncate">{ch.title}</span>
-                  <span className="toc-index shrink-0 tabular-nums">{ch.index + 1}</span>
+                  <span
+                    className="shrink-0 text-[11px] tabular-nums"
+                    style={{
+                      color: active ? 'var(--accent)' : 'var(--r-ink-muted)',
+                    }}
+                  >
+                    {ch.index + 1}
+                  </span>
                 </button>
               );
             })}

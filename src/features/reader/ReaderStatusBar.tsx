@@ -16,7 +16,14 @@ export function ReaderHeaderBar({
   }
 
   return (
-    <div className="reader-status-bar reader-status-bar--top">
+    <div
+      className="flex shrink-0 select-none items-center justify-between gap-4 px-6 text-[11.5px] opacity-80"
+      style={{
+        height: 'calc(34px + env(safe-area-inset-top))',
+        paddingTop: 'env(safe-area-inset-top)',
+        color: 'var(--r-ink-muted)',
+      }}
+    >
       <span className="truncate font-medium">{bookTitle}</span>
       <span className="truncate text-right">{chapterTitle}</span>
     </div>
@@ -33,7 +40,14 @@ export function ReaderFooterBar({
   }
 
   return (
-    <div className="reader-status-bar reader-status-bar--bottom">
+    <div
+      className="flex shrink-0 select-none items-center justify-between gap-4 px-6 text-[11.5px] tabular-nums opacity-80"
+      style={{
+        height: 'calc(32px + env(safe-area-inset-bottom))',
+        paddingBottom: 'env(safe-area-inset-bottom)',
+        color: 'var(--r-ink-muted)',
+      }}
+    >
       <span>{modeLabel}</span>
       <span>{progressLabel}</span>
     </div>

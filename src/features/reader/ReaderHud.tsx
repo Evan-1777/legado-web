@@ -1,14 +1,15 @@
 import { useState, type ReactNode } from 'react';
-import {
-  ChevronLeft,
-  ChevronRight,
-  List,
-  Maximize2,
-  Minimize2,
-} from 'lucide-react';
 import type { BookChapter } from '@/api/types';
 import { AppleSlider } from '@/components/ui/AppleControls';
 import { IconButton } from '@/components/ui/IconButton';
+import {
+  IconChevronLeft,
+  IconChevronRight,
+  IconFullscreen,
+  IconFullscreenExit,
+  IconRefresh,
+  IconToc,
+} from '@/components/ui/Icons';
 
 export interface ReaderHudProps {
   visible: boolean;
@@ -17,10 +18,12 @@ export interface ReaderHudProps {
   chapters: BookChapter[];
   chapterIndex: number;
   pageLabel?: string;
+  refreshingToc: boolean;
   fullscreenSupported: boolean;
   isFullscreen: boolean;
   onToggleFullscreen: () => void;
   onBack: () => void;
+  onRefreshToc: () => void;
   onOpenToc: () => void;
   onPrevChapter: () => void;
   onNextChapter: () => void;
@@ -35,10 +38,12 @@ export function ReaderHud({
   chapters,
   chapterIndex,
   pageLabel,
+  refreshingToc,
   fullscreenSupported,
   isFullscreen,
   onToggleFullscreen,
   onBack,
+  onRefreshToc,
   onOpenToc,
   onPrevChapter,
   onNextChapter,
@@ -53,23 +58,57 @@ export function ReaderHud({
 
   return (
     <>
+      {/* Layer 2 Floating Top Pill */}
       <div
-        inert={!visible}
         onClick={(e) => e.stopPropagation()}
-        className={['reader-hud reader-hud--top', visible ? 'is-visible' : ''].join(' ')}
+        className={[
+          'glass-reader fixed left-1/2 z-60 flex h-[50px] w-[min(calc(100%-24px),860px)] -translate-x-1/2 items-center gap-1.5 rounded-full px-2.5',
+          'transition-[opacity,transform] duration-220 ease-[var(--ease-apple)]',
+          visible
+            ? 'pointer-events-auto translate-y-0 opacity-100'
+            : 'pointer-events-none -translate-y-4 opacity-0',
+        ].join(' ')}
+        style={{
+          top: 'calc(12px + env(safe-area-inset-top))',
+          color: 'var(--r-ink)',
+        }}
       >
         <IconButton ariaLabel="返回书架" surface="reader" onClick={onBack}>
-          <ChevronLeft size={20} />
+          <IconChevronLeft size={20} />
         </IconButton>
 
-        <div className="reader-hud-title min-w-0 flex-1 px-2 text-center">
+        <div className="min-w-0 flex-1 px-2 text-center">
           <div className="truncate text-[14px] font-semibold leading-tight">
             {bookTitle}
           </div>
-          <div className="reader-hud-subtitle truncate text-[11.5px] leading-tight mt-0.5">
+          <div
+            className="truncate text-[11.5px] leading-tight mt-0.5"
+            style={{ color: 'var(--r-ink-muted)' }}
+          >
             {chapterTitle}
           </div>
         </div>
+
+        <IconButton
+          ariaLabel="刷新目录"
+          surface="reader"
+          disabled={refreshingToc}
+          onClick={onRefreshToc}
+        >
+          <IconRefresh
+            size={17}
+            className={refreshingToc ? 'animate-spin' : undefined}
+          />
+        </IconButton>
+
+        <IconButton
+          ariaLabel="目录"
+          tooltip="目录 (T)"
+          surface="reader"
+          onClick={onOpenToc}
+        >
+          <IconToc size={18} />
+        </IconButton>
 
         {fullscreenSupported && (
           <IconButton
@@ -79,29 +118,38 @@ export function ReaderHud({
             active={isFullscreen}
             onClick={onToggleFullscreen}
           >
-            {isFullscreen ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
+            {isFullscreen ? (
+              <IconFullscreenExit size={18} />
+            ) : (
+              <IconFullscreen size={18} />
+            )}
           </IconButton>
         )}
 
         {typographyTrigger}
       </div>
 
+      {/* Layer 2 Floating Bottom Capsule */}
       <div
-        inert={!visible}
         onClick={(e) => e.stopPropagation()}
-        className={['reader-hud reader-hud--bottom', visible ? 'is-visible' : ''].join(' ')}
+        className={[
+          'glass-reader fixed left-1/2 z-60 flex w-[min(calc(100%-24px),640px)] -translate-x-1/2 items-center gap-2.5 rounded-[24px] px-3.5 py-2.5',
+          'transition-[opacity,transform] duration-220 ease-[var(--ease-apple)]',
+          visible
+            ? 'pointer-events-auto translate-y-0 opacity-100'
+            : 'pointer-events-none translate-y-4 opacity-0',
+        ].join(' ')}
+        style={{
+          bottom: 'calc(16px + env(safe-area-inset-bottom))',
+          color: 'var(--r-ink)',
+        }}
       >
-        <IconButton
-          ariaLabel="目录"
-          tooltip="目录 (T)"
-          surface="reader"
-          onClick={onOpenToc}
-        >
-          <List size={18} />
-        </IconButton>
-
+        {/* Scrubbing Preview Tooltip */}
         {scrubIndex !== null && displayChapter && (
-          <div className="reader-hud-scrub-preview">
+          <div
+            className="glass-reader-panel pointer-events-none absolute -top-12 left-1/2 max-w-[88%] -translate-x-1/2 truncate rounded-full px-3.5 py-1.5 text-[12px] font-medium"
+            style={{ color: 'var(--r-ink)' }}
+          >
             {displayChapter.title}
           </div>
         )}
@@ -112,16 +160,21 @@ export function ReaderHud({
           disabled={chapterIndex <= 0}
           onClick={onPrevChapter}
         >
-          <ChevronLeft size={19} />
+          <IconChevronLeft size={19} />
         </IconButton>
 
-        <div className="reader-hud-progress flex min-w-0 flex-1 flex-col gap-0.5">
-          <div className="reader-hud-meta flex items-center justify-between px-0.5 text-[11px] tabular-nums">
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <div
+            className="flex items-center justify-between px-0.5 text-[11px] tabular-nums"
+            style={{ color: 'var(--r-ink-muted)' }}
+          >
             <span className="flex items-center gap-1.5">
               <span>
                 {displayIndex + 1} / {totalChapters}
               </span>
-              {pageLabel && <span className="opacity-70">{pageLabel}</span>}
+              {pageLabel && (
+                <span className="opacity-70">{pageLabel}</span>
+              )}
             </span>
             <span>{progressPct}%</span>
           </div>
@@ -131,7 +184,6 @@ export function ReaderHud({
             max={Math.max(0, totalChapters - 1)}
             step={1}
             ariaLabel="章节进度"
-            valueText={`第 ${displayIndex + 1} 章，共 ${totalChapters} 章`}
             surface="reader"
             onChange={(val) => setScrubIndex(val)}
             onCommit={(val) => {
@@ -149,7 +201,7 @@ export function ReaderHud({
           disabled={chapterIndex >= totalChapters - 1}
           onClick={onNextChapter}
         >
-          <ChevronRight size={19} />
+          <IconChevronRight size={19} />
         </IconButton>
       </div>
     </>

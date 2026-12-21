@@ -94,7 +94,7 @@ export function startBookSearch(
 
     ws.onclose = () => {
       if (!closed && !finished) {
-        errorOnce('搜索连接中断，请重试');
+        finishOnce();
       }
     };
   } catch (err) {

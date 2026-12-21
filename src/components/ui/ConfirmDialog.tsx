@@ -1,4 +1,3 @@
-import { AlertTriangle, Loader2 } from 'lucide-react';
 import { GlassModal } from './GlassModal';
 
 export interface ConfirmDialogProps {
@@ -35,35 +34,30 @@ export function ConfirmDialog({
       variant="dialog"
       size="compact"
     >
-      <div className="confirm-dialog">
-        <div className="confirm-message">
-          {destructive && (
-            <span className="confirm-icon" aria-hidden="true">
-              <AlertTriangle size={18} />
-            </span>
-          )}
-          <p className="m-0">{message}</p>
-        </div>
-        <div className="confirm-actions">
+      <div className="flex flex-col gap-5 p-5">
+        <p className="m-0 text-[14px] leading-relaxed text-[var(--ink-secondary)]">
+          {message}
+        </p>
+        <div className="flex items-center justify-end gap-2.5">
           <button
             type="button"
             disabled={busy}
             onClick={() => onOpenChange(false)}
-            className="ui-button ui-button--secondary"
+            className="h-9 rounded-full bg-[var(--fill-control)] px-4 text-[13.5px] font-medium text-[var(--ink-primary)] transition-colors hover:bg-[var(--fill-control-hover)] disabled:opacity-50"
           >
             {cancelLabel}
           </button>
           <button
             type="button"
             disabled={busy}
-            aria-busy={busy}
             onClick={() => void onConfirm()}
             className={[
-              'ui-button',
-              destructive ? 'ui-button--danger' : 'ui-button--primary',
+              'h-9 rounded-full px-4 text-[13.5px] font-medium text-white transition-[background-color,transform] active:scale-[0.97] disabled:opacity-50',
+              destructive
+                ? 'bg-[var(--danger)] hover:bg-[var(--danger-hover)]'
+                : 'bg-[var(--accent)] hover:bg-[var(--accent-hover)]',
             ].join(' ')}
           >
-            {busy && <Loader2 size={15} className="animate-spin" />}
             {busy ? '处理中…' : confirmLabel}
           </button>
         </div>

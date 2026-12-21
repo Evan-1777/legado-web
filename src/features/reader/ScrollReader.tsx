@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { NormalizedChapter } from '@/api/types';
+import { IconChevronLeft, IconChevronRight } from '@/components/ui/Icons';
 import { ChapterView } from './ChapterView';
 
 export interface ScrollReaderProps {
@@ -177,29 +177,42 @@ export function ScrollReader({
   return (
     <div
       ref={containerRef}
-      className="scroll-reader h-full overflow-y-auto overscroll-y-contain"
+      className="h-full overflow-y-auto overscroll-y-contain"
+      style={{
+        padding:
+          'var(--r-pad-y) var(--r-pad-x) calc(var(--r-pad-y) + 72px)',
+        WebkitOverflowScrolling: 'touch',
+      }}
     >
-      <article className="scroll-reader-article mx-auto">
+      <article className="mx-auto" style={{ maxWidth: 'var(--r-max-width)' }}>
         <ChapterView chapter={chapter} onImageClick={onImageClick} />
 
-        <nav aria-label="章节导航" className="reader-chapter-nav" onClick={(e) => e.stopPropagation()}>
+        <nav
+          aria-label="章节导航"
+          onClick={(e) => e.stopPropagation()}
+          className="mt-11 flex items-center justify-between pt-6"
+          style={{
+            borderTop: '1px solid var(--r-divider)',
+            fontFamily: 'var(--font-sans)',
+          }}
+        >
           <button
             type="button"
             disabled={!hasPrev}
             onClick={onPrevChapter}
-            className="ui-button ui-button--paper"
+            className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[var(--r-control)] px-4 text-[13.5px] font-medium text-[var(--r-ink)] transition-opacity hover:opacity-80 disabled:opacity-35"
           >
-            <ChevronLeft size={16} />
+            <IconChevronLeft size={16} />
             <span>上一章</span>
           </button>
           <button
             type="button"
             disabled={!hasNext}
             onClick={onNextChapter}
-            className="ui-button ui-button--paper"
+            className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[var(--r-control)] px-4 text-[13.5px] font-medium text-[var(--r-ink)] transition-opacity hover:opacity-80 disabled:opacity-35"
           >
             <span>下一章</span>
-            <ChevronRight size={16} />
+            <IconChevronRight size={16} />
           </button>
         </nav>
       </article>

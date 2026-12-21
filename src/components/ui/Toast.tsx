@@ -1,13 +1,10 @@
-import { AlertCircle, CheckCircle2, Info } from 'lucide-react';
 import { create } from 'zustand';
-
-type ToastTone = 'neutral' | 'error' | 'success';
 
 interface ToastState {
   message: string | null;
-  tone: ToastTone;
+  tone: 'neutral' | 'error' | 'success';
   id: number;
-  show: (message: string, tone?: ToastTone) => void;
+  show: (message: string, tone?: 'neutral' | 'error' | 'success') => void;
   dismiss: () => void;
 }
 
@@ -32,34 +29,39 @@ export const useToastStore = create<ToastState>((set) => ({
 }));
 
 export const toast = {
-  show: (message: string, tone: ToastTone = 'neutral') =>
+  show: (message: string, tone: 'neutral' | 'error' | 'success' = 'neutral') =>
     useToastStore.getState().show(message, tone),
   error: (message: string) => useToastStore.getState().show(message, 'error'),
   success: (message: string) => useToastStore.getState().show(message, 'success'),
 };
-
-function ToneIcon({ tone }: { tone: ToastTone }) {
-  if (tone === 'error') return <AlertCircle size={16} aria-hidden="true" />;
-  if (tone === 'success') return <CheckCircle2 size={16} aria-hidden="true" />;
-  return <Info size={16} aria-hidden="true" />;
-}
 
 export function ToastViewport() {
   const { message, tone } = useToastStore();
 
   return (
     <div
-      role={tone === 'error' ? 'alert' : 'status'}
-      aria-live={tone === 'error' ? 'assertive' : 'polite'}
+      role="status"
+      aria-live="polite"
       className={[
-        'toast-viewport',
-        message ? 'is-visible' : '',
+        'pointer-events-none fixed left-1/2 z-120 -translate-x-1/2',
+        'bottom-[calc(26px+env(safe-area-inset-bottom))]',
+        'transition-all duration-200 ease-[var(--ease-apple)]',
+        message ? 'translate-y-0 opacity-100' : 'translate-y-3 opacity-0',
       ].join(' ')}
     >
       {message && (
-        <div className={`toast-pill toast-pill--${tone}`}>
-          <ToneIcon tone={tone} />
-          <span>{message}</span>
+        <div
+          className={[
+            'flex items-center gap-2 rounded-full px-4 py-2 text-[13px] font-medium',
+            'backdrop-blur-[18px] shadow-[0_10px_28px_rgba(0,0,0,0.26)] border',
+            tone === 'error'
+              ? 'border-[var(--danger)]/35 bg-[#2a1414]/92 text-[#ffd6d4]'
+              : tone === 'success'
+                ? 'border-[var(--success)]/30 bg-[#14261a]/92 text-[#d4f7dc]'
+                : 'border-white/12 bg-[#1d1d1f]/90 text-[#f5f5f7]',
+          ].join(' ')}
+        >
+          {message}
         </div>
       )}
     </div>

@@ -6,11 +6,16 @@ import {
   useState,
   type CSSProperties,
 } from 'react';
-import * as Dialog from '@radix-ui/react-dialog';
-import { AlertCircle, ChevronLeft, RefreshCw, Type, X } from 'lucide-react';
 import { getChapterList, refreshToc } from '@/api/client';
 import type { BookChapter } from '@/api/types';
 import { IconButton } from '@/components/ui/IconButton';
+import {
+  IconAlertCircle,
+  IconChevronLeft,
+  IconClose,
+  IconRefresh,
+  IconTypographyAa,
+} from '@/components/ui/Icons';
 import { toast } from '@/components/ui/Toast';
 import { navigate } from '@/router';
 import { resolveFontCssFamily } from '@/storage/fontManager';
@@ -441,7 +446,7 @@ export function ReaderPage({
         background: 'var(--r-bg)',
         color: 'var(--r-ink)',
       }}
-      className="reader-root fixed inset-0 flex flex-col overflow-hidden"
+      className="fixed inset-0 z-40 flex flex-col overflow-hidden transition-[background-color,color] duration-220 ease-[var(--ease-apple)]"
     >
       <ReaderHeaderBar
         visible={settings.showHeaderFooter}
@@ -468,7 +473,7 @@ export function ReaderPage({
             onClick={(e) => e.stopPropagation()}
             className="flex h-full flex-col items-center justify-center gap-3.5 px-6 text-center"
           >
-            <AlertCircle size={28} className="reader-error-icon" />
+            <IconAlertCircle size={28} className="text-[var(--danger)]" />
             <div className="text-[15px] font-semibold">
               {tocError ? '目录加载失败' : '正文加载失败'}
             </div>
@@ -482,17 +487,18 @@ export function ReaderPage({
               <button
                 type="button"
                 onClick={handleBackToShelf}
-                className="ui-button ui-button--paper"
+                style={{ background: 'var(--r-control)', color: 'var(--r-ink)' }}
+                className="inline-flex h-9 items-center gap-1 rounded-full px-4 text-[13px] font-medium"
               >
-                <ChevronLeft size={15} />
+                <IconChevronLeft size={15} />
                 <span>书架</span>
               </button>
               <button
                 type="button"
                 onClick={() => (tocError ? void loadToc() : retryChapter())}
-                className="ui-button ui-button--primary"
+                className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[var(--accent)] px-4 text-[13px] font-medium text-white"
               >
-                <RefreshCw size={14} />
+                <IconRefresh size={14} />
                 <span>重试</span>
               </button>
             </div>
@@ -554,10 +560,12 @@ export function ReaderPage({
         chapters={chapters}
         chapterIndex={chapterIndex}
         pageLabel={pageLabel}
+        refreshingToc={tocRefreshing}
         fullscreenSupported={fullscreenSupported}
         isFullscreen={isFullscreen}
         onToggleFullscreen={toggleFullscreen}
         onBack={handleBackToShelf}
+        onRefreshToc={() => void handleRefreshToc()}
         onOpenToc={() => {
           setAaOpen(false);
           setTocOpen(true);
@@ -581,7 +589,7 @@ export function ReaderPage({
                 active={aaOpen}
                 onClick={() => setAaOpen((v) => !v)}
               >
-                <Type size={19} />
+                <IconTypographyAa size={19} />
               </IconButton>
             }
           />
@@ -600,46 +608,30 @@ export function ReaderPage({
       />
 
       {/* Layer 3 Image Lightbox */}
-      <Dialog.Root
-        open={Boolean(lightboxImg)}
-        onOpenChange={(next) => {
-          if (!next) setLightboxImg(null);
-        }}
-      >
-        <Dialog.Portal>
-          <Dialog.Overlay
-            className="reader-lightbox-overlay anim-fade-in"
+      {lightboxImg && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="插图预览"
+          onClick={() => setLightboxImg(null)}
+          className="fixed inset-0 z-100 flex items-center justify-center bg-black/82 p-5 backdrop-blur-[10px] anim-fade-in"
+        >
+          <button
+            type="button"
+            aria-label="关闭预览"
             onClick={() => setLightboxImg(null)}
-          />
-          <Dialog.Content
-            className="reader-lightbox anim-fade-in"
-            onClick={(e) => {
-              if (e.target === e.currentTarget) setLightboxImg(null);
-            }}
+            className="absolute right-4 top-[calc(14px+env(safe-area-inset-top))] flex h-9 w-9 items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/25"
           >
-            <Dialog.Title className="sr-only">插图预览</Dialog.Title>
-            <Dialog.Description className="sr-only">
-              {lightboxImg?.alt || '插图'}
-            </Dialog.Description>
-            {lightboxImg && (
-              <img
-                src={lightboxImg.src}
-                alt={lightboxImg.alt}
-                onClick={(e) => e.stopPropagation()}
-              />
-            )}
-            <Dialog.Close asChild>
-              <IconButton
-                ariaLabel="关闭预览"
-                surface="reader"
-                className="reader-lightbox-close"
-              >
-                <X size={18} />
-              </IconButton>
-            </Dialog.Close>
-          </Dialog.Content>
-        </Dialog.Portal>
-      </Dialog.Root>
+            <IconClose size={18} />
+          </button>
+          <img
+            src={lightboxImg.src}
+            alt={lightboxImg.alt}
+            onClick={(e) => e.stopPropagation()}
+            className="max-h-[88dvh] max-w-[94vw] rounded-xl object-contain shadow-2xl"
+          />
+        </div>
+      )}
     </div>
   );
 }

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { Check, Plus, Trash2 } from 'lucide-react';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { IconButton } from '@/components/ui/IconButton';
+import { IconCheck, IconPlus, IconTrash } from '@/components/ui/Icons';
 import { toast } from '@/components/ui/Toast';
 import type { StoredFontMeta } from '@/storage/fontDb';
 import { BUILTIN_FONTS } from '@/storage/fontManager';
@@ -37,6 +37,7 @@ export function FontsTab() {
     void refreshList();
   }, [refreshList]);
 
+  // Lazily register custom fonts for visual preview inside the font manager
   useEffect(() => {
     for (const f of fonts) {
       void ensureLoaded(f.id);
@@ -80,18 +81,18 @@ export function FontsTab() {
   };
 
   return (
-    <div className="settings-panel">
-      <div className="settings-group-head">
-        <span className="settings-group-label tabular-nums">
-          本地字体库 · {formatMb(totalBytes)}
-        </span>
+    <div className="flex flex-col gap-4">
+      <div className="flex items-center justify-between gap-3">
+        <div className="text-[12.5px] text-[var(--ink-secondary)] tabular-nums">
+          本地持久化存储 · {formatMb(totalBytes)}
+        </div>
         <button
           type="button"
           disabled={importing}
           onClick={() => inputRef.current?.click()}
-          className="ui-button ui-button--primary"
+          className="inline-flex h-8 items-center gap-1.5 rounded-full bg-[var(--accent)] px-3.5 text-[12.5px] font-medium text-white hover:bg-[var(--accent-hover)] disabled:opacity-50"
         >
-          <Plus size={14} />
+          <IconPlus size={14} />
           <span>{importing ? '导入中…' : '导入字体'}</span>
         </button>
         <input
@@ -104,99 +105,138 @@ export function FontsTab() {
       </div>
 
       {error && (
-        <div role="alert" className="settings-alert settings-alert--error">
+        <div className="rounded-[12px] bg-[var(--danger-soft)] px-3.5 py-2.5 text-[12.5px] text-[var(--danger)]">
           {error}
         </div>
       )}
 
-      <section className="settings-group" aria-label="系统字体">
-        <div className="settings-group-label">系统字体</div>
-        <ul className="settings-list">
-          {BUILTIN_FONTS.map((f) => {
+      {/* System Built-in Fonts */}
+      <div className="flex flex-col gap-1.5">
+        <span className="text-[12px] font-medium text-[var(--ink-secondary)]">
+          系统字体
+        </span>
+        <div
+          className="overflow-hidden rounded-[14px] border bg-[var(--l1-bg)]"
+          style={{ borderColor: 'var(--l1-border)' }}
+        >
+          {BUILTIN_FONTS.map((f, idx) => {
             const active = settings.fontId === f.id;
             return (
-              <li key={f.id} className={['font-row', active ? 'is-active' : ''].join(' ')}>
-                <button
-                  type="button"
-                  onClick={() => void handleSelectFont(f.id)}
-                  aria-pressed={active}
-                  className="font-select"
-                >
-                  <span className="min-w-0 flex-1">
-                    <span className="font-name">{f.name}</span>
-                    <span
-                      style={{ fontFamily: f.cssFamily }}
-                      className="font-preview truncate"
-                    >
-                      {PREVIEW_SAMPLE}
-                    </span>
+              <div
+                key={f.id}
+                role="button"
+                tabIndex={0}
+                onClick={() => void handleSelectFont(f.id)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    void handleSelectFont(f.id);
+                  }
+                }}
+                style={idx > 0 ? { borderTop: '1px solid var(--divider)' } : undefined}
+                className="flex cursor-pointer items-center justify-between gap-3 px-3.5 py-3 transition-colors hover:bg-[var(--fill-control)]"
+              >
+                <div className="min-w-0 flex-1">
+                  <div className="text-[14px] font-medium text-[var(--ink-primary)]">
+                    {f.name}
+                  </div>
+                  <div
+                    style={{ fontFamily: f.cssFamily }}
+                    className="mt-0.5 truncate text-[13px] text-[var(--ink-secondary)]"
+                  >
+                    {PREVIEW_SAMPLE}
+                  </div>
+                </div>
+                {active && (
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[var(--accent)]">
+                    <IconCheck size={14} />
                   </span>
-                  {active && (
-                    <span className="settings-selected">
-                      <Check size={14} aria-hidden="true" />
-                      <span className="sr-only">当前使用</span>
-                    </span>
-                  )}
-                </button>
-              </li>
+                )}
+              </div>
             );
           })}
-        </ul>
-      </section>
+        </div>
+      </div>
 
-      <section className="settings-group" aria-label="已导入字体">
-        <div className="settings-group-label">已导入字体 ({fonts.length})</div>
+      {/* Persisted Custom Fonts (IndexedDB) */}
+      <div className="flex flex-col gap-1.5">
+        <span className="text-[12px] font-medium text-[var(--ink-secondary)]">
+          已导入字体 ({fonts.length})
+        </span>
         {fonts.length === 0 ? (
-          <div className="settings-empty">支持 TTF · OTF · WOFF · WOFF2</div>
+          <div
+            className="rounded-[14px] border bg-[var(--l1-bg)] px-4 py-6 text-center text-[13px] text-[var(--ink-tertiary)]"
+            style={{ borderColor: 'var(--l1-border)' }}
+          >
+            支持 TTF · OTF · WOFF · WOFF2
+          </div>
         ) : (
-          <ul className="settings-list">
-            {fonts.map((f) => {
+          <div
+            className="overflow-hidden rounded-[14px] border bg-[var(--l1-bg)]"
+            style={{ borderColor: 'var(--l1-border)' }}
+          >
+            {fonts.map((f, idx) => {
               const active = settings.fontId === f.id;
               return (
-                <li key={f.id} className={['font-row', active ? 'is-active' : ''].join(' ')}>
-                  <button
-                    type="button"
-                    onClick={() => void handleSelectFont(f.id)}
-                    aria-pressed={active}
-                    className="font-select"
-                  >
-                    <span className="min-w-0 flex-1">
-                      <span className="flex items-center gap-2">
-                        <span className="font-name truncate">{f.name}</span>
-                        <span className="settings-badge">
-                          {f.format} · {formatMb(f.size)}
-                        </span>
+                <div
+                  key={f.id}
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => void handleSelectFont(f.id)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      void handleSelectFont(f.id);
+                    }
+                  }}
+                  style={
+                    idx > 0 ? { borderTop: '1px solid var(--divider)' } : undefined
+                  }
+                  className="flex cursor-pointer items-center justify-between gap-3 px-3.5 py-3 transition-colors hover:bg-[var(--fill-control)]"
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2">
+                      <span className="truncate text-[14px] font-medium text-[var(--ink-primary)]">
+                        {f.name}
                       </span>
-                      <span
-                        style={{ fontFamily: `"${f.family}", var(--font-serif)` }}
-                        className="font-preview truncate"
-                      >
-                        {PREVIEW_SAMPLE}
+                      <span className="shrink-0 rounded-full bg-[var(--fill-control)] px-2 py-0.5 text-[10.5px] uppercase text-[var(--ink-secondary)]">
+                        {f.format} · {formatMb(f.size)}
                       </span>
-                    </span>
+                    </div>
+                    <div
+                      style={{ fontFamily: `"${f.family}", var(--font-serif)` }}
+                      className="mt-0.5 truncate text-[13.5px] text-[var(--ink-secondary)]"
+                    >
+                      {PREVIEW_SAMPLE}
+                    </div>
+                  </div>
+
+                  <div className="flex shrink-0 items-center gap-1.5">
                     {active && (
-                      <span className="settings-selected">
-                        <Check size={14} aria-hidden="true" />
-                        <span className="sr-only">当前使用</span>
+                      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[var(--accent)]">
+                        <IconCheck size={14} />
                       </span>
                     )}
-                  </button>
-                  <div className="endpoint-actions">
                     <IconButton
                       ariaLabel={`删除字体：${f.name}`}
-                      tooltip="删除字体"
                       size="sm"
-                      onClick={() => setDeleteTarget(f)}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setDeleteTarget(f);
+                      }}
                     >
-                      <Trash2 size={15} />
+                      <IconTrash
+                        size={15}
+                        className="text-[var(--ink-secondary)] hover:text-[var(--danger)]"
+                      />
                     </IconButton>
                   </div>
-                </li>
+                </div>
               );
             })}
-          </ul>
+          </div>
         )}
-      </section>
+      </div>
 
       <ConfirmDialog
         open={Boolean(deleteTarget)}

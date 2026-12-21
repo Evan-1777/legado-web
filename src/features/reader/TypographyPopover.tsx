@@ -1,24 +1,19 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { SegmentedControl } from '@radix-ui/themes';
-import {
-  AlignJustify,
-  AlignLeft,
-  Columns2,
-  Library,
-  Minus,
-  Plus,
-  RotateCcw,
-  ScrollText,
-} from 'lucide-react';
 import { AppleSlider, AppleSwitch } from '@/components/ui/AppleControls';
 import { GlassModal } from '@/components/ui/GlassModal';
 import { GlassPopover } from '@/components/ui/GlassPopover';
-import { IconButton } from '@/components/ui/IconButton';
+import {
+  IconAlignJustify,
+  IconAlignLeft,
+  IconFont,
+  IconPageMode,
+  IconRotateCcw,
+  IconScrollMode,
+} from '@/components/ui/Icons';
 import { toast } from '@/components/ui/Toast';
 import { BUILTIN_FONTS } from '@/storage/fontManager';
 import { useFontStore } from '@/stores/fontStore';
 import {
-  DEFAULT_READER_SETTINGS,
   useSettingsStore,
   type FontWeightValue,
   type ReaderTheme,
@@ -31,13 +26,23 @@ export interface TypographyPopoverProps {
   onOpenFontLibrary: () => void;
 }
 
-const THEME_SWATCHES: { id: ReaderTheme; label: string }[] = [
-  { id: 'white', label: '白' },
-  { id: 'sepia', label: '纸' },
-  { id: 'gray', label: '灰' },
-  { id: 'dark', label: '深' },
-  { id: 'oled', label: '黑' },
-  { id: 'auto', label: '自动' },
+const THEME_SWATCHES: {
+  id: ReaderTheme;
+  label: string;
+  bg: string;
+  fg: string;
+}[] = [
+  { id: 'white', label: '白', bg: '#ffffff', fg: '#1d1d1f' },
+  { id: 'sepia', label: '纸', bg: '#f7f1e3', fg: '#382c20' },
+  { id: 'gray', label: '灰', bg: '#edeff2', fg: '#22252a' },
+  { id: 'dark', label: '深', bg: '#1c1c1e', fg: '#d8d8dc' },
+  { id: 'oled', label: '黑', bg: '#000000', fg: '#b8b8be' },
+  {
+    id: 'auto',
+    label: '自动',
+    bg: 'linear-gradient(135deg, #ffffff 50%, #1c1c1e 50%)',
+    fg: '#0071e3',
+  },
 ];
 
 const WEIGHTS: { value: FontWeightValue; label: string }[] = [
@@ -49,11 +54,11 @@ const WEIGHTS: { value: FontWeightValue; label: string }[] = [
 
 function useIsCompactViewport(): boolean {
   const [compact, setCompact] = useState(() =>
-    typeof window !== 'undefined' ? window.innerWidth <= 599 : false
+    typeof window !== 'undefined' ? window.innerWidth < 640 : false
   );
 
   useEffect(() => {
-    const mq = window.matchMedia('(max-width: 599px)');
+    const mq = window.matchMedia('(max-width: 639px)');
     const onChange = () => setCompact(mq.matches);
     onChange();
     mq.addEventListener('change', onChange);
@@ -75,247 +80,325 @@ export function TypographyPopover({
   const { settings, updateSettings, resetReaderSettings } = useSettingsStore();
   const { fonts: customFonts, ensureLoaded } = useFontStore();
 
-  useEffect(() => {
-    if (!open) return;
-    for (const font of customFonts) {
-      void ensureLoaded(font.id);
-    }
-  }, [open, customFonts, ensureLoaded]);
-
   const handleSelectFont = async (fontId: string) => {
     await ensureLoaded(fontId);
     updateSettings({ fontId });
   };
 
   const panelBody = (
-    <div className="typography-panel">
-      <SegmentedControl.Root
-        radius="full"
-        value={tab}
-        onValueChange={(value) => setTab(value as 'appearance' | 'layout')}
-        aria-label="排版分区"
-        className="typography-tabs"
+    <div className="flex flex-col gap-3.5 p-4 text-[13px]" style={{ color: 'var(--r-ink)' }}>
+      {/* Segmented Tabs: 外观 / 版式 */}
+      <div
+        role="tablist"
+        className="grid grid-cols-2 gap-1 rounded-[11px] p-[3px]"
+        style={{ background: 'var(--r-control)' }}
       >
-        <SegmentedControl.Item value="appearance">外观</SegmentedControl.Item>
-        <SegmentedControl.Item value="layout">版式与边距</SegmentedControl.Item>
-      </SegmentedControl.Root>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'appearance'}
+          onClick={() => setTab('appearance')}
+          style={
+            tab === 'appearance'
+              ? { background: 'var(--r-bg)', color: 'var(--r-ink)' }
+              : { color: 'var(--r-ink-muted)' }
+          }
+          className={[
+            'h-[30px] rounded-[8px] text-[13px] font-medium transition-all duration-150',
+            tab === 'appearance' ? 'shadow-[0_1px_4px_rgba(0,0,0,0.14)]' : '',
+          ].join(' ')}
+        >
+          外观
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'layout'}
+          onClick={() => setTab('layout')}
+          style={
+            tab === 'layout'
+              ? { background: 'var(--r-bg)', color: 'var(--r-ink)' }
+              : { color: 'var(--r-ink-muted)' }
+          }
+          className={[
+            'h-[30px] rounded-[8px] text-[13px] font-medium transition-all duration-150',
+            tab === 'layout' ? 'shadow-[0_1px_4px_rgba(0,0,0,0.14)]' : '',
+          ].join(' ')}
+        >
+          版式与边距
+        </button>
+      </div>
 
       {tab === 'appearance' ? (
-        <div className="typography-stack">
-          <div className="typography-section">
-            <SegmentedControl.Root
-              radius="full"
-              value={settings.readingMode}
-              onValueChange={(value) =>
-                updateSettings({ readingMode: value as 'scroll' | 'paginated' })
-              }
-              aria-label="阅读模式"
-              className="typography-mode-toggle"
+        <div className="flex flex-col gap-3.5">
+          {/* Reading Mode */}
+          <div>
+            <div
+              className="grid grid-cols-2 gap-1 rounded-[11px] p-[3px]"
+              style={{ background: 'var(--r-control)' }}
             >
-              <SegmentedControl.Item value="scroll" aria-label="滚动阅读">
-                <ScrollText size={15} />
+              <button
+                type="button"
+                onClick={() => updateSettings({ readingMode: 'scroll' })}
+                style={
+                  settings.readingMode === 'scroll'
+                    ? { background: 'var(--r-bg)', color: 'var(--r-ink)' }
+                    : { color: 'var(--r-ink-muted)' }
+                }
+                className={[
+                  'inline-flex h-[32px] items-center justify-center gap-1.5 rounded-[8px] text-[13px] font-medium transition-all',
+                  settings.readingMode === 'scroll'
+                    ? 'shadow-[0_1px_4px_rgba(0,0,0,0.14)]'
+                    : '',
+                ].join(' ')}
+              >
+                <IconScrollMode size={15} />
                 <span>滚动</span>
-              </SegmentedControl.Item>
-              <SegmentedControl.Item value="paginated" aria-label="分页阅读">
-                <Columns2 size={15} />
+              </button>
+              <button
+                type="button"
+                onClick={() => updateSettings({ readingMode: 'paginated' })}
+                style={
+                  settings.readingMode === 'paginated'
+                    ? { background: 'var(--r-bg)', color: 'var(--r-ink)' }
+                    : { color: 'var(--r-ink-muted)' }
+                }
+                className={[
+                  'inline-flex h-[32px] items-center justify-center gap-1.5 rounded-[8px] text-[13px] font-medium transition-all',
+                  settings.readingMode === 'paginated'
+                    ? 'shadow-[0_1px_4px_rgba(0,0,0,0.14)]'
+                    : '',
+                ].join(' ')}
+              >
+                <IconPageMode size={15} />
                 <span>分页</span>
-              </SegmentedControl.Item>
-            </SegmentedControl.Root>
+              </button>
+            </div>
 
             {settings.readingMode === 'paginated' && (
-              <div className="typography-row mt-2.5">
+              <div className="mt-2.5 flex items-center justify-between">
                 <span>宽屏双栏</span>
                 <AppleSwitch
                   checked={settings.twoColumnOnWide}
-                  onCheckedChange={(twoColumnOnWide) =>
-                    updateSettings({ twoColumnOnWide })
-                  }
+                  onCheckedChange={(v) => updateSettings({ twoColumnOnWide: v })}
                   ariaLabel="宽屏双栏"
                 />
               </div>
             )}
           </div>
 
-          <div className="typography-section">
-            <div className="typography-label">纸色</div>
-            <div className="paper-swatches">
-              {THEME_SWATCHES.map((swatch) => {
-                const active = settings.theme === swatch.id;
+          {/* 5 + 1 Theme Swatches */}
+          <div className="pt-3" style={{ borderTop: '1px solid var(--r-divider)' }}>
+            <div className="grid grid-cols-6 gap-2">
+              {THEME_SWATCHES.map((sw) => {
+                const active = settings.theme === sw.id;
                 return (
                   <button
-                    key={swatch.id}
+                    key={sw.id}
                     type="button"
-                    data-reader-theme={swatch.id === 'auto' ? undefined : swatch.id}
-                    aria-label={`阅读主题：${swatch.label}`}
+                    aria-label={`阅读主题：${sw.label}`}
                     aria-pressed={active}
-                    onClick={() => updateSettings({ theme: swatch.id })}
-                    className={[
-                      'paper-swatch',
-                      swatch.id === 'auto' ? 'paper-swatch--auto' : '',
-                    ].join(' ')}
+                    onClick={() => updateSettings({ theme: sw.id })}
+                    style={{
+                      background: sw.bg,
+                      color: sw.fg,
+                      borderColor: active
+                        ? 'var(--accent)'
+                        : 'rgba(128,128,128,0.26)',
+                      boxShadow: active
+                        ? '0 0 0 2px var(--accent-soft)'
+                        : undefined,
+                    }}
+                    className="flex h-[36px] items-center justify-center rounded-[10px] border-[1.5px] text-[11.5px] font-semibold transition-transform hover:-translate-y-[1px]"
                   >
-                    {swatch.label}
+                    {sw.label}
                   </button>
                 );
               })}
             </div>
           </div>
 
-          <div className="typography-section">
-            <div className="typography-row">
-              <span className="typography-label">字体</span>
+          {/* Font Family Picker */}
+          <div className="pt-3" style={{ borderTop: '1px solid var(--r-divider)' }}>
+            <div className="mb-2 flex items-center justify-between">
+              <span
+                className="text-[12px] font-medium"
+                style={{ color: 'var(--r-ink-muted)' }}
+              >
+                字体
+              </span>
               <button
                 type="button"
                 onClick={() => {
                   onOpenChange(false);
                   onOpenFontLibrary();
                 }}
-                className="typography-link"
+                className="inline-flex items-center gap-1 text-[12px] font-medium text-[var(--accent)] hover:opacity-80"
               >
-                <Library size={13} />
+                <IconFont size={13} />
                 <span>字体库</span>
               </button>
             </div>
-            <div className="typography-chips">
-              {BUILTIN_FONTS.map((font) => {
-                const active = settings.fontId === font.id;
+            <div className="flex flex-wrap gap-1.5">
+              {BUILTIN_FONTS.map((f) => {
+                const active = settings.fontId === f.id;
                 return (
                   <button
-                    key={font.id}
+                    key={f.id}
                     type="button"
-                    aria-pressed={active}
-                    onClick={() => void handleSelectFont(font.id)}
-                    style={{ fontFamily: font.cssFamily }}
-                    className={['font-chip', active ? 'is-active' : ''].join(' ')}
+                    onClick={() => void handleSelectFont(f.id)}
+                    style={{
+                      fontFamily: f.cssFamily,
+                      background: active
+                        ? 'var(--accent-soft)'
+                        : 'var(--r-control)',
+                      borderColor: active ? 'var(--accent)' : 'transparent',
+                      color: active ? 'var(--accent)' : 'var(--r-ink)',
+                    }}
+                    className="rounded-[9px] border px-2.5 py-1.5 text-[13px] font-medium transition-colors"
                   >
-                    {font.name}
+                    {f.name}
                   </button>
                 );
               })}
-              {customFonts.map((font) => {
-                const active = settings.fontId === font.id;
+              {customFonts.map((f) => {
+                const active = settings.fontId === f.id;
                 return (
                   <button
-                    key={font.id}
+                    key={f.id}
                     type="button"
-                    aria-pressed={active}
-                    onClick={() => void handleSelectFont(font.id)}
-                    style={{ fontFamily: `"${font.family}", var(--font-serif)` }}
-                    className={[
-                      'font-chip max-w-[140px] truncate',
-                      active ? 'is-active' : '',
-                    ].join(' ')}
+                    onClick={() => void handleSelectFont(f.id)}
+                    style={{
+                      fontFamily: `"${f.family}", var(--font-serif)`,
+                      background: active
+                        ? 'var(--accent-soft)'
+                        : 'var(--r-control)',
+                      borderColor: active ? 'var(--accent)' : 'transparent',
+                      color: active ? 'var(--accent)' : 'var(--r-ink)',
+                    }}
+                    className="max-w-[140px] truncate rounded-[9px] border px-2.5 py-1.5 text-[13px] font-medium transition-colors"
                   >
-                    {font.name}
+                    {f.name}
                   </button>
                 );
               })}
             </div>
           </div>
 
-          <div className="typography-section">
-            <div className="typography-row">
-              <span className="typography-label">字号</span>
-              <span className="font-semibold tabular-nums">{settings.fontSize}px</span>
+          {/* Font Size Stepper + Weight */}
+          <div
+            className="flex flex-col gap-3 pt-3"
+            style={{ borderTop: '1px solid var(--r-divider)' }}
+          >
+            <div className="flex items-center justify-between text-[12px]">
+              <span style={{ color: 'var(--r-ink-muted)' }}>字号</span>
+              <span className="font-semibold tabular-nums">
+                {settings.fontSize}px
+              </span>
             </div>
-            <div className="typography-stepper">
-              <IconButton
-                ariaLabel="减小字号"
-                surface="reader"
+            <div
+              className="grid grid-cols-[1fr_auto_1fr] items-center gap-1 rounded-[11px] p-[3px]"
+              style={{ background: 'var(--r-control)' }}
+            >
+              <button
+                type="button"
+                aria-label="减小字号"
                 disabled={settings.fontSize <= 12}
                 onClick={() =>
                   updateSettings((s) => ({ fontSize: s.fontSize - 1 }))
                 }
+                className="flex h-[34px] items-center justify-center rounded-[8px] text-[13px] font-semibold transition-colors hover:bg-[var(--r-control-hover)] disabled:opacity-35"
               >
-                <Minus size={16} />
-              </IconButton>
-              <span className="typography-stepper-value tabular-nums">
+                A-
+              </button>
+              <span className="px-3 text-[13px] font-semibold tabular-nums">
                 {settings.fontSize}
               </span>
-              <IconButton
-                ariaLabel="增大字号"
-                surface="reader"
+              <button
+                type="button"
+                aria-label="增大字号"
                 disabled={settings.fontSize >= 32}
                 onClick={() =>
                   updateSettings((s) => ({ fontSize: s.fontSize + 1 }))
                 }
+                className="flex h-[34px] items-center justify-center rounded-[8px] text-[16px] font-semibold transition-colors hover:bg-[var(--r-control-hover)] disabled:opacity-35"
               >
-                <Plus size={16} />
-              </IconButton>
+                A+
+              </button>
             </div>
 
-            <div className="mt-1">
-              <div className="typography-label mb-1.5">字重</div>
-              <SegmentedControl.Root
-                radius="full"
-                value={String(settings.fontWeight)}
-                onValueChange={(value) =>
-                  updateSettings({ fontWeight: Number(value) as FontWeightValue })
-                }
-                aria-label="字重"
-                className="typography-weight-toggle"
+            <div>
+              <div
+                className="mb-1.5 text-[12px]"
+                style={{ color: 'var(--r-ink-muted)' }}
               >
-                {WEIGHTS.map((weight) => (
-                  <SegmentedControl.Item
-                    key={weight.value}
-                    value={String(weight.value)}
-                  >
-                    {weight.label}
-                  </SegmentedControl.Item>
-                ))}
-              </SegmentedControl.Root>
+                字重
+              </div>
+              <div
+                className="grid grid-cols-4 gap-1 rounded-[10px] p-[3px]"
+                style={{ background: 'var(--r-control)' }}
+              >
+                {WEIGHTS.map((w) => {
+                  const active = settings.fontWeight === w.value;
+                  return (
+                    <button
+                      key={w.value}
+                      type="button"
+                      onClick={() => updateSettings({ fontWeight: w.value })}
+                      style={
+                        active
+                          ? { background: 'var(--r-bg)', color: 'var(--r-ink)' }
+                          : { color: 'var(--r-ink-muted)' }
+                      }
+                      className={[
+                        'h-[28px] rounded-[7px] text-[12px] font-medium transition-all',
+                        active ? 'shadow-[0_1px_3px_rgba(0,0,0,0.14)]' : '',
+                      ].join(' ')}
+                    >
+                      {w.label}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </div>
         </div>
       ) : (
-        <div className="typography-stack">
-          <div className="typography-stack">
-            <SliderRow
-              label="行高"
-              valueText={settings.lineHeight.toFixed(2)}
-              value={settings.lineHeight}
-              min={1.3}
-              max={2.4}
-              step={0.04}
-              defaultValue={DEFAULT_READER_SETTINGS.lineHeight}
-              onChange={(lineHeight) => updateSettings({ lineHeight })}
-              onReset={() =>
-                updateSettings({ lineHeight: DEFAULT_READER_SETTINGS.lineHeight })
-              }
-            />
-            <SliderRow
-              label="字间距"
-              valueText={`${settings.letterSpacing.toFixed(3)}em`}
-              value={settings.letterSpacing}
-              min={0}
-              max={0.16}
-              step={0.005}
-              defaultValue={DEFAULT_READER_SETTINGS.letterSpacing}
-              onChange={(letterSpacing) => updateSettings({ letterSpacing })}
-              onReset={() =>
-                updateSettings({
-                  letterSpacing: DEFAULT_READER_SETTINGS.letterSpacing,
-                })
-              }
-            />
-            <SliderRow
-              label="段间距"
-              valueText={`${settings.paragraphSpacing}px`}
-              value={settings.paragraphSpacing}
-              min={0}
-              max={36}
-              step={2}
-              defaultValue={DEFAULT_READER_SETTINGS.paragraphSpacing}
-              onChange={(paragraphSpacing) => updateSettings({ paragraphSpacing })}
-              onReset={() =>
-                updateSettings({
-                  paragraphSpacing: DEFAULT_READER_SETTINGS.paragraphSpacing,
-                })
-              }
-            />
-          </div>
+        <div className="flex flex-col gap-3">
+          {/* Typography Sliders */}
+          <SliderRow
+            label="行高"
+            valueText={settings.lineHeight.toFixed(2)}
+            value={settings.lineHeight}
+            min={1.3}
+            max={2.4}
+            step={0.04}
+            onChange={(lineHeight) => updateSettings({ lineHeight })}
+          />
+          <SliderRow
+            label="字间距"
+            valueText={`${settings.letterSpacing.toFixed(3)}em`}
+            value={settings.letterSpacing}
+            min={0}
+            max={0.16}
+            step={0.005}
+            onChange={(letterSpacing) => updateSettings({ letterSpacing })}
+          />
+          <SliderRow
+            label="段间距"
+            valueText={`${settings.paragraphSpacing}px`}
+            value={settings.paragraphSpacing}
+            min={0}
+            max={36}
+            step={2}
+            onChange={(paragraphSpacing) => updateSettings({ paragraphSpacing })}
+          />
 
-          <div className="typography-section typography-stack">
+          {/* Margin & Measure Sliders */}
+          <div
+            className="flex flex-col gap-3 pt-3"
+            style={{ borderTop: '1px solid var(--r-divider)' }}
+          >
             <SliderRow
               label="左右边距"
               valueText={`${settings.paddingX}px`}
@@ -323,11 +406,7 @@ export function TypographyPopover({
               min={12}
               max={96}
               step={4}
-              defaultValue={DEFAULT_READER_SETTINGS.paddingX}
               onChange={(paddingX) => updateSettings({ paddingX })}
-              onReset={() =>
-                updateSettings({ paddingX: DEFAULT_READER_SETTINGS.paddingX })
-              }
             />
             <SliderRow
               label="上下边距"
@@ -336,11 +415,7 @@ export function TypographyPopover({
               min={8}
               max={72}
               step={2}
-              defaultValue={DEFAULT_READER_SETTINGS.paddingY}
               onChange={(paddingY) => updateSettings({ paddingY })}
-              onReset={() =>
-                updateSettings({ paddingY: DEFAULT_READER_SETTINGS.paddingY })
-              }
             />
             <SliderRow
               label="版心宽度"
@@ -349,11 +424,7 @@ export function TypographyPopover({
               min={480}
               max={1080}
               step={20}
-              defaultValue={DEFAULT_READER_SETTINGS.maxWidth}
               onChange={(maxWidth) => updateSettings({ maxWidth })}
-              onReset={() =>
-                updateSettings({ maxWidth: DEFAULT_READER_SETTINGS.maxWidth })
-              }
             />
             <SliderRow
               label="双栏栏距"
@@ -362,52 +433,84 @@ export function TypographyPopover({
               min={24}
               max={80}
               step={4}
-              defaultValue={DEFAULT_READER_SETTINGS.columnGap}
               onChange={(columnGap) => updateSettings({ columnGap })}
-              onReset={() =>
-                updateSettings({ columnGap: DEFAULT_READER_SETTINGS.columnGap })
-              }
             />
           </div>
 
-          <div className="typography-section typography-stack">
-            <div className="typography-row">
+          {/* Alignment, Animation & Behavior Toggles */}
+          <div
+            className="flex flex-col gap-2.5 pt-3"
+            style={{ borderTop: '1px solid var(--r-divider)' }}
+          >
+            <div className="flex items-center justify-between gap-3">
               <span>对齐方式</span>
-              <SegmentedControl.Root
-                radius="full"
-                value={settings.textAlign}
-                onValueChange={(value) =>
-                  updateSettings({ textAlign: value as 'justify' | 'left' })
-                }
-                aria-label="对齐方式"
-                className="typography-compact-toggle"
+              <div
+                className="grid w-[124px] grid-cols-2 gap-1 rounded-[9px] p-[2px]"
+                style={{ background: 'var(--r-control)' }}
               >
-                <SegmentedControl.Item value="justify" aria-label="两端对齐">
-                  <AlignJustify size={14} />
-                </SegmentedControl.Item>
-                <SegmentedControl.Item value="left" aria-label="左对齐">
-                  <AlignLeft size={14} />
-                </SegmentedControl.Item>
-              </SegmentedControl.Root>
+                <button
+                  type="button"
+                  aria-label="两端对齐"
+                  onClick={() => updateSettings({ textAlign: 'justify' })}
+                  style={
+                    settings.textAlign === 'justify'
+                      ? { background: 'var(--r-bg)', color: 'var(--r-ink)' }
+                      : { color: 'var(--r-ink-muted)' }
+                  }
+                  className="inline-flex h-[26px] items-center justify-center rounded-[7px]"
+                >
+                  <IconAlignJustify size={14} />
+                </button>
+                <button
+                  type="button"
+                  aria-label="左对齐"
+                  onClick={() => updateSettings({ textAlign: 'left' })}
+                  style={
+                    settings.textAlign === 'left'
+                      ? { background: 'var(--r-bg)', color: 'var(--r-ink)' }
+                      : { color: 'var(--r-ink-muted)' }
+                  }
+                  className="inline-flex h-[26px] items-center justify-center rounded-[7px]"
+                >
+                  <IconAlignLeft size={14} />
+                </button>
+              </div>
             </div>
 
-            <div className="typography-row">
+            <div className="flex items-center justify-between gap-3">
               <span>翻页动效</span>
-              <SegmentedControl.Root
-                radius="full"
-                value={settings.pageAnimation}
-                onValueChange={(value) =>
-                  updateSettings({ pageAnimation: value as 'slide' | 'none' })
-                }
-                aria-label="翻页动效"
-                className="typography-compact-toggle"
+              <div
+                className="grid w-[124px] grid-cols-2 gap-1 rounded-[9px] p-[2px]"
+                style={{ background: 'var(--r-control)' }}
               >
-                <SegmentedControl.Item value="slide">平滑</SegmentedControl.Item>
-                <SegmentedControl.Item value="none">无</SegmentedControl.Item>
-              </SegmentedControl.Root>
+                <button
+                  type="button"
+                  onClick={() => updateSettings({ pageAnimation: 'slide' })}
+                  style={
+                    settings.pageAnimation === 'slide'
+                      ? { background: 'var(--r-bg)', color: 'var(--r-ink)' }
+                      : { color: 'var(--r-ink-muted)' }
+                  }
+                  className="h-[26px] rounded-[7px] text-[12px] font-medium"
+                >
+                  平滑
+                </button>
+                <button
+                  type="button"
+                  onClick={() => updateSettings({ pageAnimation: 'none' })}
+                  style={
+                    settings.pageAnimation === 'none'
+                      ? { background: 'var(--r-bg)', color: 'var(--r-ink)' }
+                      : { color: 'var(--r-ink-muted)' }
+                  }
+                  className="h-[26px] rounded-[7px] text-[12px] font-medium"
+                >
+                  无
+                </button>
+              </div>
             </div>
 
-            <div className="typography-row">
+            <div className="flex items-center justify-between">
               <span>首行缩进</span>
               <AppleSwitch
                 checked={settings.firstLineIndent}
@@ -418,7 +521,7 @@ export function TypographyPopover({
               />
             </div>
 
-            <div className="typography-row">
+            <div className="flex items-center justify-between">
               <span>页眉与页脚</span>
               <AppleSwitch
                 checked={settings.showHeaderFooter}
@@ -429,7 +532,7 @@ export function TypographyPopover({
               />
             </div>
 
-            <div className="typography-row">
+            <div className="flex items-center justify-between">
               <span>左手翻页</span>
               <AppleSwitch
                 checked={settings.tapZoneLayout === 'left-handed'}
@@ -443,16 +546,17 @@ export function TypographyPopover({
             </div>
           </div>
 
-          <div className="typography-section">
+          <div className="pt-2" style={{ borderTop: '1px solid var(--r-divider)' }}>
             <button
               type="button"
               onClick={() => {
                 resetReaderSettings();
                 toast.show('已恢复默认排版');
               }}
-              className="ui-button ui-button--paper w-full"
+              style={{ background: 'var(--r-control)', color: 'var(--r-ink)' }}
+              className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-[11px] text-[13px] font-medium transition-opacity hover:opacity-85"
             >
-              <RotateCcw size={14} />
+              <IconRotateCcw size={14} />
               <span>恢复默认</span>
             </button>
           </div>
@@ -487,7 +591,7 @@ export function TypographyPopover({
       side="bottom"
       sideOffset={12}
       surface="reader"
-      className="typography-popover"
+      className="max-h-[calc(100dvh-100px)] w-[348px] overflow-y-auto"
     >
       {panelBody}
     </GlassPopover>
@@ -501,9 +605,7 @@ interface SliderRowProps {
   min: number;
   max: number;
   step: number;
-  defaultValue: number;
   onChange: (v: number) => void;
-  onReset: () => void;
 }
 
 function SliderRow({
@@ -513,37 +615,20 @@ function SliderRow({
   min,
   max,
   step,
-  defaultValue,
   onChange,
-  onReset,
 }: SliderRowProps) {
-  const isDefault = Math.abs(value - defaultValue) < step / 2;
   return (
-    <div className="typography-slider">
-      <div className="typography-row text-[12px]">
-        <span className="typography-label">{label}</span>
-        <button
-          type="button"
-          onClick={onReset}
-          disabled={isDefault}
-          aria-label={`重置${label}为默认值`}
-          title="重置默认值"
-          className={[
-            'typography-value tabular-nums',
-            isDefault ? 'is-default' : '',
-          ].join(' ')}
-        >
-          {valueText}
-        </button>
+    <div className="flex flex-col gap-1">
+      <div className="flex items-center justify-between text-[12px]">
+        <span style={{ color: 'var(--r-ink-muted)' }}>{label}</span>
+        <span className="font-medium tabular-nums">{valueText}</span>
       </div>
       <AppleSlider
         value={value}
         min={min}
         max={max}
         step={step}
-        defaultValue={defaultValue}
         ariaLabel={label}
-        valueText={valueText}
         surface="reader"
         onChange={onChange}
       />
