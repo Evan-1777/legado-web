@@ -35,7 +35,7 @@ export function ConfirmDialog({
       size="compact"
     >
       <div className="flex flex-col gap-5 p-5">
-        <p className="m-0 text-[14px] leading-relaxed text-[var(--ink-secondary)]">
+        <p className="m-0 text-[14px] leading-relaxed text-[var(--ui-text-secondary)]">
           {message}
         </p>
         <div className="flex items-center justify-end gap-2.5">
@@ -43,7 +43,7 @@ export function ConfirmDialog({
             type="button"
             disabled={busy}
             onClick={() => onOpenChange(false)}
-            className="h-9 rounded-full bg-[var(--fill-control)] px-4 text-[13.5px] font-medium text-[var(--ink-primary)] transition-colors hover:bg-[var(--fill-control-hover)] disabled:opacity-50"
+            className="touch-hit-target h-9 rounded-[var(--ui-radius-pill)] bg-[var(--ui-surface-interactive-hover)] px-4 text-[13.5px] font-medium text-[var(--ui-text-primary)] transition-colors hover:bg-[var(--ui-surface-interactive-active)] disabled:opacity-50"
           >
             {cancelLabel}
           </button>
@@ -52,10 +52,10 @@ export function ConfirmDialog({
             disabled={busy}
             onClick={() => void onConfirm()}
             className={[
-              'h-9 rounded-full px-4 text-[13.5px] font-medium text-white transition-[background-color,transform] active:scale-[0.97] disabled:opacity-50',
+              'touch-hit-target h-9 rounded-[var(--ui-radius-pill)] px-4 text-[13.5px] font-medium transition-[background-color,opacity,transform] active:scale-[0.97] disabled:opacity-50',
               destructive
-                ? 'bg-[var(--danger)] hover:bg-[var(--danger-hover)]'
-                : 'bg-[var(--accent)] hover:bg-[var(--accent-hover)]',
+                ? 'border border-[var(--ui-status-danger-border)] bg-[var(--ui-status-danger-bg)] text-[var(--ui-status-danger-fg)] hover:opacity-90'
+                : 'bg-[var(--ui-accent-solid)] text-[var(--ui-accent-contrast)] hover:bg-[var(--ui-accent-hover)]',
             ].join(' ')}
           >
             {busy ? '处理中…' : confirmLabel}

@@ -161,6 +161,42 @@ describe('computeTotalPages', () => {
   it('always returns at least one page', () => {
     expect(computeTotalPages(0, 0, 48, 1264)).toBe(1);
   });
+
+  it('handles wide padding exceeding columnGap (paddingX 72, columnGap 32) on even and odd tablet widths', () => {
+    const cases: Array<[number, number, 1 | 2]> = [
+      [768, 1024, 1],
+      [769, 1024, 1],
+      [834, 1194, 1],
+      [835, 1194, 1],
+      [1024, 768, 2],
+      [1025, 768, 2],
+      [1194, 834, 2],
+      [1195, 834, 2],
+    ];
+    for (const [viewportWidth, viewportHeight, expectedCols] of cases) {
+      const layout = computePaginatedLayout({
+        viewportWidth,
+        viewportHeight,
+        paddingX: 72,
+        maxWidth: 720,
+        columnGap: 32,
+        twoColumnOnWide: true,
+      });
+      expect(layout.columns).toBe(expectedCols);
+      expect(layout.innerWidth).toBe(viewportWidth - layout.effectivePaddingX * 2);
+      expect(layout.stepPx).toBe(layout.innerWidth + 32);
+      if (expectedCols === 1) {
+        expect(layout.innerWidth).toBeLessThanOrEqual(720);
+        expect(layout.effectivePaddingX).toBeGreaterThanOrEqual(72);
+      } else {
+        expect(layout.effectivePaddingX).toBe(72);
+        expect(layout.columnWidth * 2 + 32).toBeLessThanOrEqual(layout.innerWidth);
+      }
+      // Exact 3-page content right edge must never spill into a blank 4th page.
+      const exactThreeRight = layout.stepPx * 2 + layout.innerWidth;
+      expect(computeTotalPages(exactThreeRight, exactThreeRight, 32, layout.stepPx)).toBe(3);
+    }
+  });
 });
 
 describe('text offset mapping', () => {
@@ -251,6 +287,57 @@ describe('resolveCharPosPage', () => {
     }]);
     expect(resolveCharPosPage(track, 5, 100, 2)).toBe(1);
     expect(resolveCharPosPage(track, 0, 100, 2)).toBe(0);
+  });
+
+  it('preserves UTF-16 character continuity across consecutive multi-column pages without loss or duplication', () => {
+    const p1Text = '甲乙丙丁戊己';
+    const p2Text = '庚辛壬癸子丑';
+    const stepPx = 100;
+    const track = buildTrack([
+      {
+        start: 0,
+        end: 6,
+        text: p1Text,
+        rects: [
+          { left: 0, right: 30 },
+          { left: 100, right: 130 },
+        ],
+        charRects: [
+          { left: 0, right: 10 },
+          { left: 10, right: 20 },
+          { left: 20, right: 30 },
+          { left: 100, right: 110 },
+          { left: 110, right: 120 },
+          { left: 120, right: 130 },
+        ],
+      },
+      {
+        start: 6,
+        end: 12,
+        text: p2Text,
+        rects: [
+          { left: 130, right: 160 },
+          { left: 200, right: 230 },
+        ],
+        charRects: [
+          { left: 130, right: 140 },
+          { left: 140, right: 150 },
+          { left: 150, right: 160 },
+          { left: 200, right: 210 },
+          { left: 210, right: 220 },
+          { left: 220, right: 230 },
+        ],
+      },
+    ]);
+    const p0Start = resolvePageCharPos(track, 0, stepPx, 0);
+    const p1Start = resolvePageCharPos(track, 1, stepPx, p0Start);
+    const p2Start = resolvePageCharPos(track, 2, stepPx, p1Start);
+    expect([p0Start, p1Start, p2Start]).toEqual([0, 3, 9]);
+    const full = p1Text + p2Text;
+    expect(full.slice(p0Start, p1Start) + full.slice(p1Start, p2Start) + full.slice(p2Start)).toBe(full);
+    expect(resolveCharPosPage(track, p0Start, stepPx, 3)).toBe(0);
+    expect(resolveCharPosPage(track, p1Start, stepPx, 3)).toBe(1);
+    expect(resolveCharPosPage(track, p2Start, stepPx, 3)).toBe(2);
   });
 
   it('clamps positions past the chapter end to the last page, not page 0', () => {

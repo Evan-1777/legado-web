@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
+import { Upload } from 'lucide-react';
 import { addLocalBook } from '@/api/client';
 import { GlassModal } from '@/components/ui/GlassModal';
-import { IconUpload } from '@/components/ui/Icons';
 import { toast } from '@/components/ui/Toast';
 import { useBookshelfStore } from '@/stores/bookshelfStore';
 import { useConnectionStore } from '@/stores/connectionStore';
@@ -97,30 +97,30 @@ export function UploadBookModal({ open, onOpenChange }: UploadBookModalProps) {
             acceptFile(e.dataTransfer.files?.[0]);
           }}
           className={[
-            'flex cursor-pointer flex-col items-center justify-center gap-2.5 rounded-[16px] border-[1.5px] border-dashed px-5 py-9 text-center transition-colors',
+            'flex cursor-pointer flex-col items-center justify-center gap-2.5 rounded-[var(--ui-radius-card)] border-[1.5px] border-dashed px-5 py-9 text-center transition-colors',
             dragging
-              ? 'border-[var(--accent)] bg-[var(--accent-soft)]'
-              : 'border-[var(--divider)] bg-[var(--l1-bg)] hover:border-[var(--accent)] hover:bg-[var(--accent-soft)]/50',
+              ? 'border-[var(--ui-accent-solid)] bg-[var(--ui-accent-soft)]'
+              : 'border-[var(--ui-border-default)] bg-[var(--ui-surface-panel)] hover:border-[var(--ui-accent-solid)]',
           ].join(' ')}
         >
-          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[var(--fill-control)] text-[var(--ink-primary)]">
-            <IconUpload size={22} />
+          <div className="flex h-11 w-11 items-center justify-center rounded-[var(--ui-radius-card)] bg-[var(--ui-surface-interactive-hover)] text-[var(--ui-text-primary)]">
+            <Upload size={22} strokeWidth={1.75} />
           </div>
           {selectedFile ? (
             <div className="max-w-full">
-              <div className="truncate text-[14px] font-semibold text-[var(--ink-primary)]">
+              <div className="truncate text-[14px] font-semibold text-[var(--ui-text-primary)]">
                 {selectedFile.name}
               </div>
-              <div className="mt-0.5 text-[12px] tabular-nums text-[var(--ink-secondary)]">
+              <div className="mt-0.5 text-[12px] tabular-nums text-[var(--ui-text-secondary)]">
                 {formatBytes(selectedFile.size)}
               </div>
             </div>
           ) : (
             <div>
-              <div className="text-[14px] font-medium text-[var(--ink-primary)]">
+              <div className="text-[14px] font-medium text-[var(--ui-text-primary)]">
                 选择或拖放书籍文件
               </div>
-              <div className="mt-1 text-[12px] text-[var(--ink-tertiary)]">
+              <div className="mt-1 text-[12px] text-[var(--ui-text-muted)]">
                 TXT · EPUB · UMD · CBZ · PDF
               </div>
             </div>
@@ -139,13 +139,13 @@ export function UploadBookModal({ open, onOpenChange }: UploadBookModalProps) {
 
         {uploading && (
           <div className="flex flex-col gap-1.5">
-            <div className="flex justify-between text-[12px] tabular-nums text-[var(--ink-secondary)]">
+            <div className="flex justify-between text-[12px] tabular-nums text-[var(--ui-text-secondary)]">
               <span>上传中</span>
               <span>{progress}%</span>
             </div>
-            <div className="h-1.5 overflow-hidden rounded-full bg-[var(--fill-control)]">
+            <div className="h-1.5 overflow-hidden rounded-[var(--ui-radius-pill)] bg-[var(--ui-control-track)]">
               <div
-                className="h-full rounded-full bg-[var(--accent)] transition-[width] duration-150"
+                className="h-full rounded-[var(--ui-radius-pill)] bg-[var(--ui-accent-solid)] transition-[width] duration-150"
                 style={{ width: `${progress}%` }}
               />
             </div>
@@ -153,7 +153,7 @@ export function UploadBookModal({ open, onOpenChange }: UploadBookModalProps) {
         )}
 
         {error && (
-          <div className="rounded-[12px] bg-[var(--danger-soft)] px-3.5 py-2.5 text-[13px] text-[var(--danger)]">
+          <div className="rounded-[var(--ui-radius-card)] bg-[var(--ui-status-danger-bg)] px-3.5 py-2.5 text-[13px] text-[var(--ui-status-danger-fg)]">
             {error}
           </div>
         )}
@@ -163,7 +163,7 @@ export function UploadBookModal({ open, onOpenChange }: UploadBookModalProps) {
             type="button"
             disabled={uploading}
             onClick={() => handleClose(false)}
-            className="h-9 rounded-full bg-[var(--fill-control)] px-4 text-[13.5px] font-medium text-[var(--ink-primary)] transition-colors hover:bg-[var(--fill-control-hover)] disabled:opacity-45"
+            className="touch-hit-target h-9 rounded-[var(--ui-radius-pill)] bg-[var(--ui-surface-interactive-hover)] px-4 text-[13.5px] font-medium text-[var(--ui-text-primary)] transition-colors hover:bg-[var(--ui-surface-interactive-active)] disabled:opacity-45"
           >
             取消
           </button>
@@ -171,7 +171,7 @@ export function UploadBookModal({ open, onOpenChange }: UploadBookModalProps) {
             type="button"
             disabled={!selectedFile || uploading}
             onClick={() => void handleSubmit()}
-            className="h-9 rounded-full bg-[var(--accent)] px-4 text-[13.5px] font-medium text-white transition-colors hover:bg-[var(--accent-hover)] disabled:opacity-45"
+            className="touch-hit-target h-9 rounded-[var(--ui-radius-pill)] bg-[var(--ui-accent-solid)] px-4 text-[13.5px] font-medium text-[var(--ui-accent-contrast)] transition-colors hover:bg-[var(--ui-accent-hover)] disabled:opacity-45"
           >
             {uploading ? '上传中…' : '上传'}
           </button>

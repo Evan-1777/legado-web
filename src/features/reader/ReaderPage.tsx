@@ -6,16 +6,16 @@ import {
   useState,
   type CSSProperties,
 } from 'react';
+import {
+  ALargeSmall,
+  AlertCircle,
+  ChevronLeft,
+  RefreshCw,
+  X,
+} from 'lucide-react';
 import { getChapterList, refreshToc } from '@/api/client';
 import type { BookChapter } from '@/api/types';
 import { IconButton } from '@/components/ui/IconButton';
-import {
-  IconAlertCircle,
-  IconChevronLeft,
-  IconClose,
-  IconRefresh,
-  IconTypographyAa,
-} from '@/components/ui/Icons';
 import { toast } from '@/components/ui/Toast';
 import { navigate } from '@/router';
 import { resolveFontCssFamily } from '@/storage/fontManager';
@@ -473,7 +473,7 @@ export function ReaderPage({
             onClick={(e) => e.stopPropagation()}
             className="flex h-full flex-col items-center justify-center gap-3.5 px-6 text-center"
           >
-            <IconAlertCircle size={28} className="text-[var(--danger)]" />
+            <AlertCircle size={28} strokeWidth={1.75} className="text-[var(--ui-status-danger-fg)]" />
             <div className="text-[15px] font-semibold">
               {tocError ? '目录加载失败' : '正文加载失败'}
             </div>
@@ -488,17 +488,17 @@ export function ReaderPage({
                 type="button"
                 onClick={handleBackToShelf}
                 style={{ background: 'var(--r-control)', color: 'var(--r-ink)' }}
-                className="inline-flex h-9 items-center gap-1 rounded-full px-4 text-[13px] font-medium"
+                className="touch-hit-target inline-flex h-9 items-center gap-1 rounded-[var(--ui-radius-pill)] px-4 text-[13px] font-medium"
               >
-                <IconChevronLeft size={15} />
+                <ChevronLeft size={15} strokeWidth={1.75} />
                 <span>书架</span>
               </button>
               <button
                 type="button"
                 onClick={() => (tocError ? void loadToc() : retryChapter())}
-                className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[var(--accent)] px-4 text-[13px] font-medium text-white"
+                className="touch-hit-target inline-flex h-9 items-center gap-1.5 rounded-[var(--ui-radius-pill)] bg-[var(--ui-accent-solid)] px-4 text-[13px] font-medium text-[var(--ui-accent-contrast)] hover:bg-[var(--ui-accent-hover)]"
               >
-                <IconRefresh size={14} />
+                <RefreshCw size={14} strokeWidth={1.75} />
                 <span>重试</span>
               </button>
             </div>
@@ -560,12 +560,10 @@ export function ReaderPage({
         chapters={chapters}
         chapterIndex={chapterIndex}
         pageLabel={pageLabel}
-        refreshingToc={tocRefreshing}
         fullscreenSupported={fullscreenSupported}
         isFullscreen={isFullscreen}
         onToggleFullscreen={toggleFullscreen}
         onBack={handleBackToShelf}
-        onRefreshToc={() => void handleRefreshToc()}
         onOpenToc={() => {
           setAaOpen(false);
           setTocOpen(true);
@@ -589,7 +587,7 @@ export function ReaderPage({
                 active={aaOpen}
                 onClick={() => setAaOpen((v) => !v)}
               >
-                <IconTypographyAa size={19} />
+                <ALargeSmall size={19} strokeWidth={1.75} />
               </IconButton>
             }
           />
@@ -613,16 +611,18 @@ export function ReaderPage({
           role="dialog"
           aria-modal="true"
           aria-label="插图预览"
+          data-theme="warm"
+          data-appearance="dark"
           onClick={() => setLightboxImg(null)}
-          className="fixed inset-0 z-100 flex items-center justify-center bg-black/82 p-5 backdrop-blur-[10px] anim-fade-in"
+          className="dark fixed inset-0 z-[var(--ui-z-index-modal)] flex items-center justify-center bg-black/85 p-5 backdrop-blur-[10px] anim-fade-in"
         >
           <button
             type="button"
             aria-label="关闭预览"
             onClick={() => setLightboxImg(null)}
-            className="absolute right-4 top-[calc(14px+env(safe-area-inset-top))] flex h-9 w-9 items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/25"
+            className="touch-hit-target absolute right-4 top-[calc(14px+var(--ui-safe-area-top))] flex h-9 w-9 items-center justify-center rounded-full bg-white/15 text-[var(--ui-text-primary)] hover:bg-white/25"
           >
-            <IconClose size={18} />
+            <X size={18} strokeWidth={1.75} />
           </button>
           <img
             src={lightboxImg.src}

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { NormalizedChapter } from '@/api/types';
-import { IconChevronLeft, IconChevronRight } from '@/components/ui/Icons';
 import { ChapterView } from './ChapterView';
 
 export interface ScrollReaderProps {
@@ -200,19 +200,19 @@ export function ScrollReader({
             type="button"
             disabled={!hasPrev}
             onClick={onPrevChapter}
-            className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[var(--r-control)] px-4 text-[13.5px] font-medium text-[var(--r-ink)] transition-opacity hover:opacity-80 disabled:opacity-35"
+            className="touch-hit-target inline-flex h-9 items-center gap-1.5 rounded-[var(--ui-radius-pill)] bg-[var(--r-control)] px-4 text-[13.5px] font-medium text-[var(--r-ink)] transition-opacity hover:opacity-80 disabled:opacity-35"
           >
-            <IconChevronLeft size={16} />
+            <ChevronLeft size={16} strokeWidth={1.75} />
             <span>上一章</span>
           </button>
           <button
             type="button"
             disabled={!hasNext}
             onClick={onNextChapter}
-            className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[var(--r-control)] px-4 text-[13.5px] font-medium text-[var(--r-ink)] transition-opacity hover:opacity-80 disabled:opacity-35"
+            className="touch-hit-target inline-flex h-9 items-center gap-1.5 rounded-[var(--ui-radius-pill)] bg-[var(--r-control)] px-4 text-[13.5px] font-medium text-[var(--r-ink)] transition-opacity hover:opacity-80 disabled:opacity-35"
           >
             <span>下一章</span>
-            <IconChevronRight size={16} />
+            <ChevronRight size={16} strokeWidth={1.75} />
           </button>
         </nav>
       </article>

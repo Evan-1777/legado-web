@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
+import { X } from 'lucide-react';
 import { IconButton } from './IconButton';
-import { IconClose } from './Icons';
 
 export interface GlassModalProps {
   open: boolean;
@@ -37,7 +37,7 @@ export function GlassModal({
   const isReader = surface === 'reader';
 
   const overlayClass =
-    'fixed inset-0 z-90 bg-[var(--l3-scrim)] backdrop-blur-[8px] anim-fade-in';
+    'fixed inset-0 z-[var(--ui-z-index-overlay)] bg-[var(--l3-scrim)] anim-fade-in';
 
   const surfaceStyle = isReader
     ? {
@@ -46,32 +46,32 @@ export function GlassModal({
         borderColor: 'var(--r-glass-border)',
       }
     : {
-        background: 'var(--l3-bg)',
-        color: 'var(--ink-primary)',
-        borderColor: 'var(--l2-border)',
+        background: 'var(--ui-surface-elevated)',
+        color: 'var(--ui-text-primary)',
+        borderColor: 'var(--ui-border-subtle)',
       };
 
-  const dividerColor = isReader ? 'var(--r-divider)' : 'var(--divider)';
+  const dividerColor = isReader ? 'var(--r-divider)' : 'var(--ui-border-subtle)';
 
   let contentClass = '';
   if (variant === 'dialog') {
     contentClass = [
-      'fixed left-1/2 top-1/2 z-95 -translate-x-1/2 -translate-y-1/2',
+      'fixed left-1/2 top-1/2 z-[var(--ui-z-index-modal)] -translate-x-1/2 -translate-y-1/2',
       DIALOG_SIZE[size],
-      'max-h-[min(700px,calc(100dvh-40px))] rounded-[22px] border',
-      'backdrop-blur-[30px] backdrop-saturate-[180%] shadow-[var(--l3-shadow)]',
+      'max-h-[min(700px,calc(100dvh-40px))] rounded-[var(--ui-radius-card)]',
+      'shadow-[var(--ui-shadow-float)]',
       'flex flex-col overflow-hidden anim-modal-in focus:outline-none',
     ].join(' ');
   } else if (variant === 'drawer-left') {
     contentClass = [
-      'fixed inset-y-0 left-0 z-95 w-[min(368px,88vw)] border-r',
-      'backdrop-blur-[30px] backdrop-saturate-[180%] shadow-[var(--l3-shadow)]',
+      'fixed inset-y-0 left-0 z-[var(--ui-z-index-modal)] w-[min(368px,88vw)] border-r',
+      'shadow-[var(--ui-shadow-float)]',
       'flex flex-col overflow-hidden pt-safe pb-safe anim-drawer-left-in focus:outline-none',
     ].join(' ');
   } else {
     contentClass = [
-      'fixed inset-x-0 bottom-0 z-95 max-h-[85dvh] rounded-t-[24px] border-t',
-      'backdrop-blur-[30px] backdrop-saturate-[180%] shadow-[var(--l3-shadow)]',
+      'fixed inset-x-0 bottom-0 z-[var(--ui-z-index-modal)] max-h-[85dvh] rounded-t-[var(--ui-radius-card)] border-t',
+      'shadow-[var(--ui-shadow-float)]',
       'flex flex-col overflow-hidden pb-safe anim-sheet-up-in focus:outline-none',
     ].join(' ');
   }
@@ -83,7 +83,6 @@ export function GlassModal({
         <Dialog.Content
           style={surfaceStyle}
           className={contentClass}
-          aria-describedby={description ? undefined : undefined}
         >
           <div
             className="flex shrink-0 items-center justify-between gap-3 px-5 py-4"
@@ -101,7 +100,7 @@ export function GlassModal({
                     size="sm"
                     surface={surface}
                   >
-                    <IconClose size={17} />
+                    <X size={17} strokeWidth={1.75} />
                   </IconButton>
                 </Dialog.Close>
               )}

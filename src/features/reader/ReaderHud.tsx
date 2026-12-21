@@ -1,15 +1,8 @@
 import { useState, type ReactNode } from 'react';
+import { ChevronLeft, ChevronRight, List, Maximize2, Minimize2 } from 'lucide-react';
 import type { BookChapter } from '@/api/types';
 import { AppleSlider } from '@/components/ui/AppleControls';
 import { IconButton } from '@/components/ui/IconButton';
-import {
-  IconChevronLeft,
-  IconChevronRight,
-  IconFullscreen,
-  IconFullscreenExit,
-  IconRefresh,
-  IconToc,
-} from '@/components/ui/Icons';
 
 export interface ReaderHudProps {
   visible: boolean;
@@ -18,12 +11,10 @@ export interface ReaderHudProps {
   chapters: BookChapter[];
   chapterIndex: number;
   pageLabel?: string;
-  refreshingToc: boolean;
   fullscreenSupported: boolean;
   isFullscreen: boolean;
   onToggleFullscreen: () => void;
   onBack: () => void;
-  onRefreshToc: () => void;
   onOpenToc: () => void;
   onPrevChapter: () => void;
   onNextChapter: () => void;
@@ -38,12 +29,10 @@ export function ReaderHud({
   chapters,
   chapterIndex,
   pageLabel,
-  refreshingToc,
   fullscreenSupported,
   isFullscreen,
   onToggleFullscreen,
   onBack,
-  onRefreshToc,
   onOpenToc,
   onPrevChapter,
   onNextChapter,
@@ -60,21 +49,22 @@ export function ReaderHud({
     <>
       {/* Layer 2 Floating Top Pill */}
       <div
+        inert={!visible}
         onClick={(e) => e.stopPropagation()}
         className={[
-          'glass-reader fixed left-1/2 z-60 flex h-[50px] w-[min(calc(100%-24px),860px)] -translate-x-1/2 items-center gap-1.5 rounded-full px-2.5',
-          'transition-[opacity,transform] duration-220 ease-[var(--ease-apple)]',
+          'glass-reader fixed left-1/2 z-[var(--ui-z-index-overlay)] flex h-[50px] w-[min(calc(100%-24px),860px)] -translate-x-1/2 items-center gap-1.5 rounded-[var(--ui-radius-pill)] px-2.5',
+          'transition-[opacity,transform] duration-[var(--ui-motion-duration-normal)] ease-[var(--ui-motion-easing-standard)]',
           visible
             ? 'pointer-events-auto translate-y-0 opacity-100'
             : 'pointer-events-none -translate-y-4 opacity-0',
         ].join(' ')}
         style={{
-          top: 'calc(12px + env(safe-area-inset-top))',
+          top: 'calc(12px + var(--ui-safe-area-top))',
           color: 'var(--r-ink)',
         }}
       >
         <IconButton ariaLabel="返回书架" surface="reader" onClick={onBack}>
-          <IconChevronLeft size={20} />
+          <ChevronLeft size={20} strokeWidth={1.75} />
         </IconButton>
 
         <div className="min-w-0 flex-1 px-2 text-center">
@@ -89,27 +79,6 @@ export function ReaderHud({
           </div>
         </div>
 
-        <IconButton
-          ariaLabel="刷新目录"
-          surface="reader"
-          disabled={refreshingToc}
-          onClick={onRefreshToc}
-        >
-          <IconRefresh
-            size={17}
-            className={refreshingToc ? 'animate-spin' : undefined}
-          />
-        </IconButton>
-
-        <IconButton
-          ariaLabel="目录"
-          tooltip="目录 (T)"
-          surface="reader"
-          onClick={onOpenToc}
-        >
-          <IconToc size={18} />
-        </IconButton>
-
         {fullscreenSupported && (
           <IconButton
             ariaLabel={isFullscreen ? '退出全屏' : '进入全屏'}
@@ -119,9 +88,9 @@ export function ReaderHud({
             onClick={onToggleFullscreen}
           >
             {isFullscreen ? (
-              <IconFullscreenExit size={18} />
+              <Minimize2 size={18} strokeWidth={1.75} />
             ) : (
-              <IconFullscreen size={18} />
+              <Maximize2 size={18} strokeWidth={1.75} />
             )}
           </IconButton>
         )}
@@ -131,23 +100,34 @@ export function ReaderHud({
 
       {/* Layer 2 Floating Bottom Capsule */}
       <div
+        inert={!visible}
         onClick={(e) => e.stopPropagation()}
         className={[
-          'glass-reader fixed left-1/2 z-60 flex w-[min(calc(100%-24px),640px)] -translate-x-1/2 items-center gap-2.5 rounded-[24px] px-3.5 py-2.5',
-          'transition-[opacity,transform] duration-220 ease-[var(--ease-apple)]',
+          'glass-reader fixed left-1/2 z-[var(--ui-z-index-overlay)] flex w-[min(calc(100%-24px),640px)] -translate-x-1/2 items-center gap-2.5 rounded-[var(--ui-radius-card)] px-2 py-2',
+          'transition-[opacity,transform] duration-[var(--ui-motion-duration-normal)] ease-[var(--ui-motion-easing-standard)]',
           visible
             ? 'pointer-events-auto translate-y-0 opacity-100'
             : 'pointer-events-none translate-y-4 opacity-0',
         ].join(' ')}
         style={{
-          bottom: 'calc(16px + env(safe-area-inset-bottom))',
+          bottom: 'calc(16px + var(--ui-safe-area-bottom))',
           color: 'var(--r-ink)',
         }}
       >
+        <IconButton
+          ariaLabel="目录"
+          tooltip="目录 (T)"
+          surface="reader"
+          onClick={onOpenToc}
+        >
+          <List size={18} strokeWidth={1.75} />
+        </IconButton>
+
+
         {/* Scrubbing Preview Tooltip */}
         {scrubIndex !== null && displayChapter && (
           <div
-            className="glass-reader-panel pointer-events-none absolute -top-12 left-1/2 max-w-[88%] -translate-x-1/2 truncate rounded-full px-3.5 py-1.5 text-[12px] font-medium"
+            className="glass-reader-panel pointer-events-none absolute -top-12 left-1/2 max-w-[88%] -translate-x-1/2 truncate rounded-[var(--ui-radius-pill)] px-3.5 py-1.5 text-[12px] font-medium"
             style={{ color: 'var(--r-ink)' }}
           >
             {displayChapter.title}
@@ -160,7 +140,7 @@ export function ReaderHud({
           disabled={chapterIndex <= 0}
           onClick={onPrevChapter}
         >
-          <IconChevronLeft size={19} />
+          <ChevronLeft size={19} strokeWidth={1.75} />
         </IconButton>
 
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -201,7 +181,7 @@ export function ReaderHud({
           disabled={chapterIndex >= totalChapters - 1}
           onClick={onNextChapter}
         >
-          <IconChevronRight size={19} />
+          <ChevronRight size={19} strokeWidth={1.75} />
         </IconButton>
       </div>
     </>

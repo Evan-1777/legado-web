@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { Check, Plus, Trash2, Wifi } from 'lucide-react';
 import { isLikelyMixedContent, resolveWsUrl } from '@/api/endpoint';
 import type { EndpointConfig, EndpointMode } from '@/api/types';
+import { CapsuleTabs } from '@/components/ui/AppleControls';
 import { IconButton } from '@/components/ui/IconButton';
-import { IconCheck, IconPlus, IconTrash, IconWifi } from '@/components/ui/Icons';
 import { toast } from '@/components/ui/Toast';
 import { useBookshelfStore } from '@/stores/bookshelfStore';
 import { useConnectionStore } from '@/stores/connectionStore';
@@ -30,6 +31,8 @@ export function ConnectionTab() {
   const [wsPortOffset, setWsPortOffset] = useState(
     String(active.wsPortOffset ?? 1)
   );
+  const [baseUrlError, setBaseUrlError] = useState<string | null>(null);
+  const baseUrlInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const target = endpoints.find((e) => e.id === activeEndpointId) ?? endpoints[0];
@@ -40,6 +43,7 @@ export function ConnectionTab() {
     setBaseUrl(target.baseUrl);
     setWsUrl(target.wsUrl ?? '');
     setWsPortOffset(String(target.wsPortOffset ?? 1));
+    setBaseUrlError(null);
   }, [activeEndpointId, endpoints]);
 
   const draftEndpoint: EndpointConfig = {
@@ -62,12 +66,19 @@ export function ConnectionTab() {
     derivedWsPreview = '';
   }
 
+  const validateBaseUrl = (): boolean => {
+    if (!baseUrl.trim()) {
+      setBaseUrlError('请填写服务地址');
+      baseUrlInputRef.current?.focus();
+      return false;
+    }
+    setBaseUrlError(null);
+    return true;
+  };
+
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!baseUrl.trim()) {
-      toast.error('请填写服务地址');
-      return;
-    }
+    if (!validateBaseUrl()) return;
     const saved = upsertEndpoint({
       id: editingId,
       name: draftEndpoint.name,
@@ -88,13 +99,11 @@ export function ConnectionTab() {
     setBaseUrl('http://192.168.1.24:1122');
     setWsUrl('');
     setWsPortOffset('1');
+    setBaseUrlError(null);
   };
 
   const handleTest = async () => {
-    if (!baseUrl.trim()) {
-      toast.error('请填写服务地址');
-      return;
-    }
+    if (!validateBaseUrl()) return;
     const res = await probe(draftEndpoint);
     if (res.ok) {
       toast.success(`连接正常 · ${res.latencyMs}ms`);
@@ -108,119 +117,97 @@ export function ConnectionTab() {
       {/* Saved Endpoints */}
       <div className="flex flex-col gap-2">
         <div className="flex items-center justify-between">
-          <span className="text-[12.5px] font-medium text-[var(--ink-secondary)]">
+          <span className="text-[12.5px] font-medium text-[var(--ui-text-secondary)]">
             已保存端点
           </span>
           <button
             type="button"
             onClick={handleNew}
-            className="inline-flex items-center gap-1 text-[12.5px] font-medium text-[var(--accent)] hover:opacity-80"
+            className="touch-hit-target inline-flex items-center gap-1 text-[12.5px] font-medium text-[var(--ui-accent-text)] hover:opacity-80"
           >
-            <IconPlus size={14} />
+            <Plus size={14} strokeWidth={1.75} />
             <span>新增</span>
           </button>
         </div>
 
-        <div
-          className="overflow-hidden rounded-[14px] border bg-[var(--l1-bg)]"
-          style={{ borderColor: 'var(--l1-border)' }}
-        >
+        <div className="overflow-hidden rounded-[var(--ui-radius-card)] bg-[var(--ui-surface-panel)]">
           {endpoints.map((ep, idx) => {
             const isSelected = ep.id === activeEndpointId;
             return (
-              <div
+              <article
                 key={ep.id}
-                role="button"
-                tabIndex={0}
-                onClick={() => {
-                  selectEndpoint(ep.id);
-                  void refreshBookshelf();
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
+                style={idx > 0 ? { borderTop: '1px solid var(--ui-border-subtle)' } : undefined}
+                className="flex items-center justify-between gap-2 px-2 py-1.5 transition-colors hover:bg-[var(--ui-surface-interactive-hover)]"
+              >
+                <button
+                  type="button"
+                  onClick={() => {
                     selectEndpoint(ep.id);
                     void refreshBookshelf();
-                  }
-                }}
-                style={idx > 0 ? { borderTop: '1px solid var(--divider)' } : undefined}
-                className="flex cursor-pointer items-center justify-between gap-3 px-3.5 py-2.5 transition-colors hover:bg-[var(--fill-control)]"
-              >
-                <div className="min-w-0 flex-1">
+                  }}
+                  aria-pressed={isSelected}
+                  className="min-w-0 flex-1 rounded-[var(--ui-radius-ctrl)] px-1.5 py-1 text-left"
+                >
                   <div className="flex items-center gap-2">
-                    <span className="truncate text-[14px] font-medium text-[var(--ink-primary)]">
+                    <span className="truncate text-[14px] font-medium text-[var(--ui-text-primary)]">
                       {ep.name}
                     </span>
-                    <span className="rounded-full bg-[var(--fill-control)] px-2 py-0.5 text-[11px] font-medium text-[var(--ink-secondary)]">
+                    <span className="rounded-[var(--ui-radius-pill)] bg-[var(--ui-surface-subtle)] px-2 py-0.5 text-[11px] font-medium text-[var(--ui-text-secondary)]">
                       {ep.mode === 'proxy' ? '反代' : '直连'}
                     </span>
                   </div>
-                  <div className="mt-0.5 truncate text-[12px] text-[var(--ink-secondary)]">
+                  <div className="mt-0.5 truncate text-[12px] text-[var(--ui-text-secondary)]">
                     {ep.baseUrl}
                   </div>
-                </div>
+                </button>
 
-                <div className="flex shrink-0 items-center gap-1.5">
+                <div className="flex shrink-0 items-center gap-1">
                   {isSelected && (
-                    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[var(--accent)]">
-                      <IconCheck size={14} />
+                    <span
+                      aria-label="当前端点"
+                      className="flex h-6 w-6 items-center justify-center rounded-full bg-[var(--ui-accent-soft)] text-[var(--ui-accent-text)]"
+                    >
+                      <Check size={14} strokeWidth={1.75} />
                     </span>
                   )}
                   {endpoints.length > 1 && (
                     <IconButton
                       ariaLabel={`删除端点：${ep.name}`}
                       size="sm"
-                      onClick={(e) => {
-                        e.stopPropagation();
+                      onClick={() => {
+                        const wasActive = ep.id === activeEndpointId;
                         removeEndpoint(ep.id);
+                        if (wasActive) void refreshBookshelf();
                       }}
                     >
-                      <IconTrash size={14} className="text-[var(--ink-secondary)]" />
+                      <Trash2 size={14} strokeWidth={1.75} className="text-[var(--ui-text-secondary)]" />
                     </IconButton>
                   )}
                 </div>
-              </div>
+              </article>
             );
           })}
         </div>
       </div>
 
       {/* Edit / Create Endpoint Form */}
-      <form onSubmit={handleSave} className="flex flex-col gap-3">
-        <div
-          className="grid grid-cols-2 gap-1 rounded-[11px] bg-[var(--fill-control)] p-[3px]"
+      <form onSubmit={handleSave} noValidate className="flex flex-col gap-3">
+        <CapsuleTabs<EndpointMode>
           role="group"
-          aria-label="连接模式"
-        >
-          <button
-            type="button"
-            onClick={() => setMode('direct')}
-            className={[
-              'h-[30px] rounded-[8px] text-[13px] font-medium transition-all',
-              mode === 'direct'
-                ? 'bg-[var(--l1-bg)] text-[var(--ink-primary)] shadow-[0_1px_3px_rgba(0,0,0,0.12)]'
-                : 'text-[var(--ink-secondary)]',
-            ].join(' ')}
-          >
-            局域网直连
-          </button>
-          <button
-            type="button"
-            onClick={() => setMode('proxy')}
-            className={[
-              'h-[30px] rounded-[8px] text-[13px] font-medium transition-all',
-              mode === 'proxy'
-                ? 'bg-[var(--l1-bg)] text-[var(--ink-primary)] shadow-[0_1px_3px_rgba(0,0,0,0.12)]'
-                : 'text-[var(--ink-secondary)]',
-            ].join(' ')}
-          >
-            反代路径
-          </button>
-        </div>
+          ariaLabel="连接模式"
+          value={mode}
+          fullWidth={false}
+          options={[
+            { value: 'direct', label: '局域网直连' },
+            { value: 'proxy', label: '反代路径' },
+          ]}
+          onChange={setMode}
+          className="self-start"
+        />
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 min-[600px]:grid-cols-2">
           <label className="flex flex-col gap-1.5">
-            <span className="text-[12px] font-medium text-[var(--ink-secondary)]">
+            <span className="text-[12px] font-medium text-[var(--ui-text-secondary)]">
               名称
             </span>
             <input
@@ -228,67 +215,93 @@ export function ConnectionTab() {
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder={mode === 'proxy' ? 'VPS 反代' : '客厅手机'}
-              style={{ borderColor: 'var(--l1-border)' }}
-              className="h-[38px] rounded-[10px] border bg-[var(--l1-bg)] px-3 text-[13.5px] focus:border-[var(--accent)] focus:outline-none focus:shadow-[0_0_0_3px_var(--accent-soft)]"
+              style={{ borderColor: 'var(--ui-border-default)' }}
+              className="h-[38px] rounded-[var(--ui-radius-ctrl)] border bg-[var(--ui-surface-panel)] px-3 text-[13.5px] focus:border-[var(--ui-border-focus)] focus:outline-none"
             />
           </label>
 
           <label className="flex flex-col gap-1.5">
-            <span className="text-[12px] font-medium text-[var(--ink-secondary)]">
+            <span className="text-[12px] font-medium text-[var(--ui-text-secondary)]">
               {mode === 'proxy' ? 'HTTP 反代路径' : 'HTTP 服务地址'}
             </span>
             <input
+              ref={baseUrlInputRef}
               type="text"
               value={baseUrl}
-              onChange={(e) => setBaseUrl(e.target.value)}
+              aria-invalid={Boolean(baseUrlError)}
+              aria-describedby={baseUrlError ? 'connection-base-url-error' : undefined}
+              onChange={(e) => {
+                setBaseUrl(e.target.value);
+                if (baseUrlError && e.target.value.trim()) setBaseUrlError(null);
+              }}
               placeholder={
                 mode === 'proxy' ? '/api/legado' : 'http://192.168.1.24:1122'
               }
-              style={{ borderColor: 'var(--l1-border)' }}
-              className="h-[38px] rounded-[10px] border bg-[var(--l1-bg)] px-3 text-[13.5px] focus:border-[var(--accent)] focus:outline-none focus:shadow-[0_0_0_3px_var(--accent-soft)]"
+              style={{
+                borderColor: baseUrlError
+                  ? 'var(--ui-status-danger-border)'
+                  : 'var(--ui-border-default)',
+              }}
+              className="h-[38px] rounded-[var(--ui-radius-ctrl)] border bg-[var(--ui-surface-panel)] px-3 text-[13.5px] focus:border-[var(--ui-border-focus)] focus:outline-none"
             />
+            {baseUrlError && (
+              <span
+                id="connection-base-url-error"
+                role="alert"
+                className="text-[12px] text-[var(--ui-status-danger-fg)]"
+              >
+                {baseUrlError}
+              </span>
+            )}
           </label>
         </div>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <label className="flex flex-col gap-1.5">
-            <span className="text-[12px] font-medium text-[var(--ink-secondary)]">
-              {mode === 'proxy' ? 'WebSocket 反代路径' : '自定义 WS 地址（可选）'}
-            </span>
-            <input
-              type="text"
-              value={wsUrl}
-              onChange={(e) => setWsUrl(e.target.value)}
-              placeholder={mode === 'proxy' ? '/ws/legado' : '留空默认端口 +1'}
-              style={{ borderColor: 'var(--l1-border)' }}
-              className="h-[38px] rounded-[10px] border bg-[var(--l1-bg)] px-3 text-[13.5px] focus:border-[var(--accent)] focus:outline-none focus:shadow-[0_0_0_3px_var(--accent-soft)]"
-            />
-          </label>
-
-          {mode === 'direct' && (
+        <details
+          open={mode === 'proxy' || Boolean(wsUrl.trim()) || (mode === 'direct' && Number(wsPortOffset) !== 1)}
+          className="rounded-[var(--ui-radius-ctrl)] bg-[var(--ui-surface-subtle)] px-3 py-2"
+        >
+          <summary className="cursor-pointer select-none text-[12px] font-medium text-[var(--ui-text-secondary)]">
+            WebSocket 参数
+          </summary>
+          <div className="mt-2.5 grid grid-cols-1 gap-3 min-[600px]:grid-cols-2">
             <label className="flex flex-col gap-1.5">
-              <span className="text-[12px] font-medium text-[var(--ink-secondary)]">
-                WS 端口偏移
+              <span className="text-[12px] font-medium text-[var(--ui-text-secondary)]">
+                {mode === 'proxy' ? 'WebSocket 反代路径' : '自定义 WS 地址'}
               </span>
               <input
-                type="number"
-                value={wsPortOffset}
-                onChange={(e) => setWsPortOffset(e.target.value)}
-                style={{ borderColor: 'var(--l1-border)' }}
-                className="h-[38px] rounded-[10px] border bg-[var(--l1-bg)] px-3 text-[13.5px] tabular-nums focus:border-[var(--accent)] focus:outline-none focus:shadow-[0_0_0_3px_var(--accent-soft)]"
+                type="text"
+                value={wsUrl}
+                onChange={(e) => setWsUrl(e.target.value)}
+                placeholder={mode === 'proxy' ? '/ws/legado' : '留空默认端口 +1'}
+                style={{ borderColor: 'var(--ui-border-default)' }}
+                className="h-[38px] rounded-[var(--ui-radius-ctrl)] border bg-[var(--ui-surface-panel)] px-3 text-[13.5px] focus:border-[var(--ui-border-focus)] focus:outline-none"
               />
             </label>
-          )}
-        </div>
 
-        {derivedWsPreview && (
-          <div className="truncate text-[11.5px] text-[var(--ink-tertiary)]">
-            WS · {derivedWsPreview}
+            {mode === 'direct' && (
+              <label className="flex flex-col gap-1.5">
+                <span className="text-[12px] font-medium text-[var(--ui-text-secondary)]">
+                  WS 端口偏移
+                </span>
+                <input
+                  type="number"
+                  value={wsPortOffset}
+                  onChange={(e) => setWsPortOffset(e.target.value)}
+                  style={{ borderColor: 'var(--ui-border-default)' }}
+                  className="h-[38px] rounded-[var(--ui-radius-ctrl)] border bg-[var(--ui-surface-panel)] px-3 text-[13.5px] tabular-nums focus:border-[var(--ui-border-focus)] focus:outline-none"
+                />
+              </label>
+            )}
           </div>
-        )}
+          {derivedWsPreview && (
+            <div className="mt-2 truncate font-[var(--ui-font-mono)] text-[11.5px] text-[var(--ui-text-muted)]">
+              {derivedWsPreview}
+            </div>
+          )}
+        </details>
 
         {mixedWarning && (
-          <div className="rounded-[12px] bg-[var(--danger-soft)] px-3.5 py-2.5 text-[12.5px] text-[var(--danger)]">
+          <div className="rounded-[var(--ui-radius-card)] bg-[var(--ui-status-danger-bg)] px-3.5 py-2.5 text-[12.5px] text-[var(--ui-status-danger-fg)]">
             当前页面为 HTTPS，直连 HTTP 局域网地址会被浏览器 Mixed Content 拦截。
           </div>
         )}
@@ -296,10 +309,10 @@ export function ConnectionTab() {
         {lastResult && (
           <div
             className={[
-              'rounded-[12px] px-3.5 py-2.5 text-[12.5px]',
+              'rounded-[var(--ui-radius-card)] px-3.5 py-2.5 text-[12.5px] tabular-nums',
               lastResult.ok
-                ? 'bg-[var(--success-soft)] text-[var(--success)]'
-                : 'bg-[var(--danger-soft)] text-[var(--danger)]',
+                ? 'bg-[var(--ui-status-success-bg)] text-[var(--ui-status-success-fg)]'
+                : 'bg-[var(--ui-status-danger-bg)] text-[var(--ui-status-danger-fg)]',
             ].join(' ')}
           >
             {lastResult.ok
@@ -313,14 +326,14 @@ export function ConnectionTab() {
             type="button"
             disabled={status === 'checking'}
             onClick={() => void handleTest()}
-            className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[var(--fill-control)] px-4 text-[13px] font-medium text-[var(--ink-primary)] hover:bg-[var(--fill-control-hover)] disabled:opacity-50"
+            className="touch-hit-target inline-flex h-9 items-center gap-1.5 rounded-[var(--ui-radius-pill)] bg-[var(--ui-surface-interactive-hover)] px-4 text-[13px] font-medium text-[var(--ui-text-primary)] hover:bg-[var(--ui-surface-interactive-active)] disabled:opacity-50"
           >
-            <IconWifi size={15} />
+            <Wifi size={15} strokeWidth={1.75} />
             <span>{status === 'checking' ? '探测中…' : '测试连接'}</span>
           </button>
           <button
             type="submit"
-            className="h-9 rounded-full bg-[var(--accent)] px-4 text-[13px] font-medium text-white hover:bg-[var(--accent-hover)]"
+            className="touch-hit-target h-9 rounded-[var(--ui-radius-pill)] bg-[var(--ui-accent-solid)] px-4 text-[13px] font-medium text-[var(--ui-accent-contrast)] hover:bg-[var(--ui-accent-hover)]"
           >
             保存并启用
           </button>

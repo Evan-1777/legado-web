@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
+import { Check, Plus, Trash2 } from 'lucide-react';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { IconButton } from '@/components/ui/IconButton';
-import { IconCheck, IconPlus, IconTrash } from '@/components/ui/Icons';
 import { toast } from '@/components/ui/Toast';
 import type { StoredFontMeta } from '@/storage/fontDb';
 import { BUILTIN_FONTS } from '@/storage/fontManager';
@@ -83,16 +83,16 @@ export function FontsTab() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between gap-3">
-        <div className="text-[12.5px] text-[var(--ink-secondary)] tabular-nums">
+        <div className="text-[12.5px] text-[var(--ui-text-secondary)] tabular-nums">
           本地持久化存储 · {formatMb(totalBytes)}
         </div>
         <button
           type="button"
           disabled={importing}
           onClick={() => inputRef.current?.click()}
-          className="inline-flex h-8 items-center gap-1.5 rounded-full bg-[var(--accent)] px-3.5 text-[12.5px] font-medium text-white hover:bg-[var(--accent-hover)] disabled:opacity-50"
+          className="touch-hit-target inline-flex h-8 items-center gap-1.5 rounded-[var(--ui-radius-pill)] bg-[var(--ui-accent-solid)] px-3.5 text-[12.5px] font-medium text-[var(--ui-accent-contrast)] hover:bg-[var(--ui-accent-hover)] disabled:opacity-50"
         >
-          <IconPlus size={14} />
+          <Plus size={14} strokeWidth={1.75} />
           <span>{importing ? '导入中…' : '导入字体'}</span>
         </button>
         <input
@@ -105,54 +105,45 @@ export function FontsTab() {
       </div>
 
       {error && (
-        <div className="rounded-[12px] bg-[var(--danger-soft)] px-3.5 py-2.5 text-[12.5px] text-[var(--danger)]">
+        <div className="rounded-[var(--ui-radius-card)] bg-[var(--ui-status-danger-bg)] px-3.5 py-2.5 text-[12.5px] text-[var(--ui-status-danger-fg)]">
           {error}
         </div>
       )}
 
       {/* System Built-in Fonts */}
       <div className="flex flex-col gap-1.5">
-        <span className="text-[12px] font-medium text-[var(--ink-secondary)]">
+        <span className="text-[12px] font-medium text-[var(--ui-text-secondary)]">
           系统字体
         </span>
-        <div
-          className="overflow-hidden rounded-[14px] border bg-[var(--l1-bg)]"
-          style={{ borderColor: 'var(--l1-border)' }}
-        >
+        <div className="overflow-hidden rounded-[var(--ui-radius-card)] bg-[var(--ui-surface-panel)]">
           {BUILTIN_FONTS.map((f, idx) => {
             const active = settings.fontId === f.id;
             return (
-              <div
+              <button
                 key={f.id}
-                role="button"
-                tabIndex={0}
+                type="button"
+                aria-pressed={active}
                 onClick={() => void handleSelectFont(f.id)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    void handleSelectFont(f.id);
-                  }
-                }}
-                style={idx > 0 ? { borderTop: '1px solid var(--divider)' } : undefined}
-                className="flex cursor-pointer items-center justify-between gap-3 px-3.5 py-3 transition-colors hover:bg-[var(--fill-control)]"
+                style={idx > 0 ? { borderTop: '1px solid var(--ui-border-subtle)' } : undefined}
+                className="flex w-full cursor-pointer items-center justify-between gap-3 px-3.5 py-3 text-left transition-colors hover:bg-[var(--ui-surface-interactive-hover)]"
               >
                 <div className="min-w-0 flex-1">
-                  <div className="text-[14px] font-medium text-[var(--ink-primary)]">
+                  <div className="text-[14px] font-medium text-[var(--ui-text-primary)]">
                     {f.name}
                   </div>
                   <div
                     style={{ fontFamily: f.cssFamily }}
-                    className="mt-0.5 truncate text-[13px] text-[var(--ink-secondary)]"
+                    className="mt-0.5 truncate text-[13px] text-[var(--ui-text-secondary)]"
                   >
                     {PREVIEW_SAMPLE}
                   </div>
                 </div>
                 {active && (
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[var(--accent)]">
-                    <IconCheck size={14} />
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--ui-accent-soft)] text-[var(--ui-accent-text)]">
+                    <Check size={14} strokeWidth={1.75} />
                   </span>
                 )}
-              </div>
+              </button>
             );
           })}
         </div>
@@ -160,78 +151,69 @@ export function FontsTab() {
 
       {/* Persisted Custom Fonts (IndexedDB) */}
       <div className="flex flex-col gap-1.5">
-        <span className="text-[12px] font-medium text-[var(--ink-secondary)]">
+        <span className="text-[12px] font-medium text-[var(--ui-text-secondary)] tabular-nums">
           已导入字体 ({fonts.length})
         </span>
         {fonts.length === 0 ? (
-          <div
-            className="rounded-[14px] border bg-[var(--l1-bg)] px-4 py-6 text-center text-[13px] text-[var(--ink-tertiary)]"
-            style={{ borderColor: 'var(--l1-border)' }}
-          >
+          <div className="rounded-[var(--ui-radius-card)] bg-[var(--ui-surface-panel)] px-4 py-6 text-center text-[13px] text-[var(--ui-text-muted)]">
             支持 TTF · OTF · WOFF · WOFF2
           </div>
         ) : (
-          <div
-            className="overflow-hidden rounded-[14px] border bg-[var(--l1-bg)]"
-            style={{ borderColor: 'var(--l1-border)' }}
-          >
+          <div className="overflow-hidden rounded-[var(--ui-radius-card)] bg-[var(--ui-surface-panel)]">
             {fonts.map((f, idx) => {
               const active = settings.fontId === f.id;
               return (
-                <div
+                <article
                   key={f.id}
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => void handleSelectFont(f.id)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      void handleSelectFont(f.id);
-                    }
-                  }}
                   style={
-                    idx > 0 ? { borderTop: '1px solid var(--divider)' } : undefined
+                    idx > 0 ? { borderTop: '1px solid var(--ui-border-subtle)' } : undefined
                   }
-                  className="flex cursor-pointer items-center justify-between gap-3 px-3.5 py-3 transition-colors hover:bg-[var(--fill-control)]"
+                  className="flex items-center justify-between gap-2 px-2 py-1.5 transition-colors hover:bg-[var(--ui-surface-interactive-hover)]"
                 >
-                  <div className="min-w-0 flex-1">
+                  <button
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => void handleSelectFont(f.id)}
+                    className="min-w-0 flex-1 rounded-[var(--ui-radius-ctrl)] px-1.5 py-1.5 text-left"
+                  >
                     <div className="flex items-center gap-2">
-                      <span className="truncate text-[14px] font-medium text-[var(--ink-primary)]">
+                      <span className="truncate text-[14px] font-medium text-[var(--ui-text-primary)]">
                         {f.name}
                       </span>
-                      <span className="shrink-0 rounded-full bg-[var(--fill-control)] px-2 py-0.5 text-[10.5px] uppercase text-[var(--ink-secondary)]">
+                      <span className="shrink-0 rounded-[var(--ui-radius-pill)] bg-[var(--ui-surface-subtle)] px-2 py-0.5 text-[10.5px] uppercase tabular-nums text-[var(--ui-text-secondary)]">
                         {f.format} · {formatMb(f.size)}
                       </span>
                     </div>
                     <div
                       style={{ fontFamily: `"${f.family}", var(--font-serif)` }}
-                      className="mt-0.5 truncate text-[13.5px] text-[var(--ink-secondary)]"
+                      className="mt-0.5 truncate text-[13.5px] text-[var(--ui-text-secondary)]"
                     >
                       {PREVIEW_SAMPLE}
                     </div>
-                  </div>
+                  </button>
 
-                  <div className="flex shrink-0 items-center gap-1.5">
+                  <div className="flex shrink-0 items-center gap-1">
                     {active && (
-                      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[var(--accent)]">
-                        <IconCheck size={14} />
+                      <span
+                        aria-label="当前字体"
+                        className="flex h-6 w-6 items-center justify-center rounded-full bg-[var(--ui-accent-soft)] text-[var(--ui-accent-text)]"
+                      >
+                        <Check size={14} strokeWidth={1.75} />
                       </span>
                     )}
                     <IconButton
                       ariaLabel={`删除字体：${f.name}`}
                       size="sm"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setDeleteTarget(f);
-                      }}
+                      onClick={() => setDeleteTarget(f)}
                     >
-                      <IconTrash
+                      <Trash2
                         size={15}
-                        className="text-[var(--ink-secondary)] hover:text-[var(--danger)]"
+                        strokeWidth={1.75}
+                        className="text-[var(--ui-text-secondary)] hover:text-[var(--ui-status-danger-fg)]"
                       />
                     </IconButton>
                   </div>
-                </div>
+                </article>
               );
             })}
           </div>

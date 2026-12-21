@@ -36,15 +36,13 @@ export function GlassPopover({
           sideOffset={sideOffset}
           collisionPadding={12}
           style={{
-            background: isReader ? 'var(--r-panel-bg)' : 'var(--l3-bg)',
-            color: isReader ? 'var(--r-ink)' : 'var(--ink-primary)',
-            borderColor: isReader ? 'var(--r-glass-border)' : 'var(--l2-border)',
-            boxShadow: isReader
-              ? 'var(--l3-shadow), var(--r-glass-highlight)'
-              : 'var(--l3-shadow), var(--l2-highlight)',
+            background: isReader ? 'var(--r-panel-bg)' : 'var(--ui-glass-surface)',
+            color: isReader ? 'var(--r-ink)' : 'var(--ui-text-primary)',
+            borderColor: isReader ? 'var(--r-glass-border)' : 'var(--ui-glass-border)',
+            boxShadow: 'var(--ui-shadow-float)',
           }}
           className={[
-            'z-85 rounded-[20px] border backdrop-blur-[30px] backdrop-saturate-[180%]',
+            'z-[var(--ui-z-index-popover)] rounded-[var(--ui-radius-card)] border backdrop-blur-[var(--ui-glass-blur)]',
             'anim-popover-in focus:outline-none',
             className,
           ].join(' ')}

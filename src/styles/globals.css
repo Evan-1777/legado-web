@@ -1,6 +1,18 @@
 @import "tailwindcss";
 @import "./tokens.css";
 
+@font-face {
+  font-family: "Google Sans Flex";
+  font-style: normal;
+  font-weight: 400 700;
+  font-stretch: 100%;
+  font-display: swap;
+  src: url("/fonts/google-sans-flex-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+    U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
+    U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 @layer base {
   *,
   *::before,
@@ -43,7 +55,7 @@
   input:focus-visible,
   select:focus-visible,
   [tabindex]:focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--ui-border-focus);
     outline-offset: 2px;
   }
 }
@@ -60,49 +72,29 @@
   padding-right: env(safe-area-inset-right);
 }
 
-/* Apple Glass Surfaces */
+/* Glass Surfaces (with reduced-transparency fallback from warm tokens) */
 .glass-l2 {
-  background: var(--l2-glass);
-  backdrop-filter: saturate(180%) blur(24px);
-  -webkit-backdrop-filter: saturate(180%) blur(24px);
-  border-color: var(--l2-border);
-  box-shadow: var(--l2-highlight);
+  background: var(--ui-glass-surface);
+  backdrop-filter: blur(var(--ui-glass-blur));
+  -webkit-backdrop-filter: blur(var(--ui-glass-blur));
+  border-color: var(--ui-glass-border);
+  box-shadow: var(--ui-shadow-float);
 }
 
 .glass-reader {
   background: var(--r-glass);
-  backdrop-filter: saturate(180%) blur(26px);
-  -webkit-backdrop-filter: saturate(180%) blur(26px);
+  backdrop-filter: blur(var(--ui-glass-blur));
+  -webkit-backdrop-filter: blur(var(--ui-glass-blur));
   border: 1px solid var(--r-glass-border);
-  box-shadow: var(--l2-shadow), var(--r-glass-highlight);
+  box-shadow: var(--ui-shadow-float);
 }
 
 .glass-reader-panel {
   background: var(--r-panel-bg);
-  backdrop-filter: saturate(180%) blur(30px);
-  -webkit-backdrop-filter: saturate(180%) blur(30px);
+  backdrop-filter: blur(var(--ui-glass-blur));
+  -webkit-backdrop-filter: blur(var(--ui-glass-blur));
   border: 1px solid var(--r-glass-border);
-  box-shadow: var(--l3-shadow), var(--r-glass-highlight);
-}
-
-/* Book Spine Physical Sheen */
-.book-spine-sheen::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    90deg,
-    rgba(0, 0, 0, 0.2) 0%,
-    rgba(255, 255, 255, 0.24) 3%,
-    rgba(0, 0, 0, 0.08) 6.2%,
-    rgba(255, 255, 255, 0.05) 9.5%,
-    transparent 16%
-  );
-  box-shadow:
-    inset 0 0 0 1px rgba(255, 255, 255, 0.16),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.18);
-  pointer-events: none;
-  border-radius: inherit;
+  box-shadow: var(--ui-shadow-float);
 }
 
 /* Chapter Reading Typography */
@@ -180,11 +172,11 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(128, 128, 134, 0.26);
+  background: var(--ui-border-strong);
   border-radius: 999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(128, 128, 134, 0.42);
+  background: var(--ui-text-muted);
 }
 
 /* Skeleton Shimmer */

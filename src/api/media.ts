@@ -4,47 +4,15 @@ import type { Book, EndpointConfig, SearchBook } from './types';
 export interface TypographicCoverTheme {
   bg: string;
   fg: string;
-  accent: string;
-  border: string;
 }
 
 const COVER_THEMES: TypographicCoverTheme[] = [
-  {
-    bg: 'linear-gradient(160deg, #1b2434 0%, #0e141f 100%)',
-    fg: '#edf1f7',
-    accent: 'rgba(180, 206, 240, 0.42)',
-    border: 'rgba(255, 255, 255, 0.14)',
-  },
-  {
-    bg: 'linear-gradient(160deg, #f3ebdc 0%, #e4d6bc 100%)',
-    fg: '#2e2318',
-    accent: 'rgba(116, 86, 52, 0.36)',
-    border: 'rgba(56, 42, 26, 0.12)',
-  },
-  {
-    bg: 'linear-gradient(160deg, #273832 0%, #16221e 100%)',
-    fg: '#e8f1ec',
-    accent: 'rgba(165, 212, 192, 0.4)',
-    border: 'rgba(255, 255, 255, 0.12)',
-  },
-  {
-    bg: 'linear-gradient(160deg, #4b232a 0%, #2a1116 100%)',
-    fg: '#f7ecec',
-    accent: 'rgba(240, 186, 192, 0.38)',
-    border: 'rgba(255, 255, 255, 0.12)',
-  },
-  {
-    bg: 'linear-gradient(160deg, #353740 0%, #1e1f25 100%)',
-    fg: '#f1f2f5',
-    accent: 'rgba(196, 200, 212, 0.38)',
-    border: 'rgba(255, 255, 255, 0.12)',
-  },
-  {
-    bg: 'linear-gradient(160deg, #eae6de 0%, #d8d1c5 100%)',
-    fg: '#262420',
-    accent: 'rgba(72, 66, 58, 0.32)',
-    border: 'rgba(38, 36, 32, 0.12)',
-  },
+  { bg: '#1b2434', fg: '#edf1f7' },
+  { bg: '#f3ebdc', fg: '#2e2318' },
+  { bg: '#273832', fg: '#e8f1ec' },
+  { bg: '#4b232a', fg: '#f7ecec' },
+  { bg: '#353740', fg: '#f1f2f5' },
+  { bg: '#eae6de', fg: '#262420' },
 ];
 
 function hashString(input: string): number {

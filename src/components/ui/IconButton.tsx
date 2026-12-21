@@ -1,4 +1,5 @@
 import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
+import { Tooltip } from '@radix-ui/themes';
 
 export interface IconButtonProps
   extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'aria-label'> {
@@ -34,21 +35,20 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(
     const baseStyle =
       surface === 'reader'
         ? active
-          ? 'bg-[var(--accent-soft)] text-[var(--accent)]'
+          ? 'bg-[var(--ui-accent-soft)] text-[var(--ui-accent-text)]'
           : 'text-[var(--r-ink)] hover:bg-[var(--r-control)] active:bg-[var(--r-control-hover)]'
         : active
-          ? 'bg-[var(--accent-soft)] text-[var(--accent)]'
-          : 'text-[var(--ink-primary)] hover:bg-[var(--fill-control)] active:bg-[var(--fill-control-hover)]';
+          ? 'bg-[var(--ui-accent-soft)] text-[var(--ui-accent-text)]'
+          : 'text-[var(--ui-text-primary)] hover:bg-[var(--ui-surface-interactive-hover)] active:bg-[var(--ui-surface-interactive-active)]';
 
-    return (
+    const button = (
       <button
         ref={ref}
         type={type}
         aria-label={ariaLabel}
-        title={tooltip ?? ariaLabel}
         className={[
-          'relative inline-flex shrink-0 items-center justify-center rounded-full',
-          'transition-[background-color,transform,color] duration-150 ease-[var(--ease-apple)]',
+          'touch-hit-target relative inline-flex shrink-0 items-center justify-center rounded-[var(--ui-radius-pill)]',
+          'transition-[background-color,transform,color] duration-[var(--ui-motion-duration-fast)] ease-[var(--ui-motion-easing-standard)]',
           'active:scale-[0.94] disabled:pointer-events-none disabled:opacity-35',
           SIZE_CLASS[size],
           baseStyle,
@@ -58,6 +58,14 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(
       >
         {children}
       </button>
+    );
+
+    if (!tooltip) return button;
+
+    return (
+      <Tooltip content={tooltip} delayDuration={350}>
+        {button}
+      </Tooltip>
     );
   }
 );

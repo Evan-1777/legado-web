@@ -4,6 +4,7 @@ import type { Book, SearchBook } from '@/api/types';
 import { useConnectionStore } from './connectionStore';
 
 interface BookshelfStore {
+  endpointId: string | null;
   books: Book[];
   loading: boolean;
   hasLoaded: boolean;
@@ -12,7 +13,7 @@ interface BookshelfStore {
   setFilterQuery: (query: string) => void;
   refresh: () => Promise<void>;
   addBook: (book: Book | SearchBook) => Promise<void>;
-  removeBook: (book: Book) => Promise<void>;
+  removeBook: (book: Book, sourceEndpointId?: string | null) => Promise<void>;
   patchBookProgress: (
     bookUrl: string,
     patch: Partial<
@@ -28,6 +29,7 @@ interface BookshelfStore {
 let activeController: AbortController | null = null;
 
 export const useBookshelfStore = create<BookshelfStore>((set, get) => ({
+  endpointId: useConnectionStore.getState().activeEndpointId,
   books: [],
   loading: false,
   hasLoaded: false,
@@ -42,17 +44,38 @@ export const useBookshelfStore = create<BookshelfStore>((set, get) => ({
     activeController = controller;
 
     const endpoint = useConnectionStore.getState().getActiveEndpoint();
-    set({ loading: true, error: null });
+    const switched = get().endpointId !== endpoint.id;
+    set(
+      switched
+        ? {
+            endpointId: endpoint.id,
+            books: [],
+            loading: true,
+            hasLoaded: false,
+            error: null,
+          }
+        : { loading: true, error: null }
+    );
 
     try {
       const books = await getBookshelf(endpoint, controller.signal);
-      if (controller.signal.aborted) return;
-      set({ books, loading: false, hasLoaded: true, error: null });
+      if (
+        controller.signal.aborted ||
+        useConnectionStore.getState().activeEndpointId !== endpoint.id
+      ) {
+        return;
+      }
+      set({ endpointId: endpoint.id, books, loading: false, hasLoaded: true, error: null });
       useConnectionStore.getState().setStatus('connected');
     } catch (err) {
-      if (controller.signal.aborted) return;
+      if (
+        controller.signal.aborted ||
+        useConnectionStore.getState().activeEndpointId !== endpoint.id
+      ) {
+        return;
+      }
       const msg = err instanceof Error ? err.message : '加载书架失败';
-      set({ loading: false, hasLoaded: true, error: msg });
+      set({ endpointId: endpoint.id, loading: false, hasLoaded: true, error: msg });
       useConnectionStore.getState().setStatus('error');
     }
   },
@@ -60,15 +83,27 @@ export const useBookshelfStore = create<BookshelfStore>((set, get) => ({
   addBook: async (book) => {
     const endpoint = useConnectionStore.getState().getActiveEndpoint();
     await saveBook(endpoint, book);
-    await get().refresh();
+    if (useConnectionStore.getState().activeEndpointId === endpoint.id) {
+      await get().refresh();
+    }
   },
 
-  removeBook: async (book) => {
+  removeBook: async (book, sourceEndpointId) => {
     const endpoint = useConnectionStore.getState().getActiveEndpoint();
+    const ownerEndpointId = sourceEndpointId !== undefined ? sourceEndpointId : get().endpointId;
+    if (
+      ownerEndpointId !== endpoint.id ||
+      get().endpointId !== endpoint.id ||
+      !get().books.some((b) => b.bookUrl === book.bookUrl)
+    ) {
+      throw new Error('服务已切换，请刷新书架后重试');
+    }
     await deleteBook(endpoint, book);
-    set((state) => ({
-      books: state.books.filter((b) => b.bookUrl !== book.bookUrl),
-    }));
+    set((state) =>
+      state.endpointId === endpoint.id
+        ? { books: state.books.filter((b) => b.bookUrl !== book.bookUrl) }
+        : state
+    );
   },
 
   patchBookProgress: (bookUrl, patch) => {
@@ -81,3 +116,18 @@ export const useBookshelfStore = create<BookshelfStore>((set, get) => ({
 
   findBook: (bookUrl) => get().books.find((b) => b.bookUrl === bookUrl),
 }));
+
+// Immediately isolate previous endpoint's shelf when active endpoint changes.
+useConnectionStore.subscribe((state, prev) => {
+  if (state.activeEndpointId !== prev.activeEndpointId) {
+    activeController?.abort();
+    activeController = null;
+    useBookshelfStore.setState({
+      endpointId: state.activeEndpointId,
+      books: [],
+      loading: false,
+      hasLoaded: false,
+      error: null,
+    });
+  }
+});

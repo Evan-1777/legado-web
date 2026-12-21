@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import * as Slider from '@radix-ui/react-slider';
 import * as Switch from '@radix-ui/react-switch';
 
@@ -6,6 +7,8 @@ export interface AppleSliderProps {
   min: number;
   max: number;
   step?: number;
+  defaultValue?: number;
+  origin?: 'start' | 'zero';
   ariaLabel: string;
   onChange: (value: number) => void;
   onCommit?: (value: number) => void;
@@ -18,18 +21,37 @@ export function AppleSlider({
   min,
   max,
   step = 1,
+  defaultValue,
+  origin = 'start',
   ariaLabel,
   onChange,
   onCommit,
   surface = 'reader',
   className = '',
 }: AppleSliderProps) {
-  const trackBg = surface === 'reader' ? 'var(--r-control)' : 'var(--fill-control)';
-  const rangeBg = surface === 'reader' ? 'var(--r-progress)' : 'var(--accent)';
+  const trackBg = surface === 'reader' ? 'var(--r-control)' : 'var(--ui-control-track)';
+  const rangeBg = surface === 'reader' ? 'var(--r-progress)' : 'var(--ui-control-fill)';
+  const span = Math.max(Number.EPSILON, max - min);
+  const clamped = Math.max(min, Math.min(max, value));
+  const valuePct = ((clamped - min) / span) * 100;
+  const isSignedZero = origin === 'zero' && min < 0 && max > 0;
+  const zeroPct = isSignedZero ? ((0 - min) / span) * 100 : 0;
+
+  const fillLeftPct = isSignedZero ? Math.min(zeroPct, valuePct) : 0;
+  const fillWidthPct = isSignedZero
+    ? Math.abs(valuePct - zeroPct)
+    : valuePct;
+
+  const showDetent =
+    typeof defaultValue === 'number' &&
+    defaultValue >= min &&
+    defaultValue <= max &&
+    Math.abs(clamped - defaultValue) >= step / 2;
+  const detentPct = showDetent ? ((defaultValue - min) / span) * 100 : 0;
 
   return (
     <Slider.Root
-      value={[value]}
+      value={[clamped]}
       min={min}
       max={max}
       step={step}
@@ -40,27 +62,45 @@ export function AppleSlider({
         if (typeof next === 'number' && onCommit) onCommit(next);
       }}
       className={[
-        'relative flex h-5 w-full touch-none select-none items-center cursor-pointer',
+        'capsule-slider relative flex w-full touch-none select-none items-center cursor-pointer',
         className,
       ].join(' ')}
     >
       <Slider.Track
-        className="relative h-1 grow overflow-hidden rounded-full"
+        className="relative h-[var(--ui-slider-capsule-height)] grow overflow-hidden rounded-[var(--ui-slider-radius)]"
         style={{ background: trackBg }}
       >
-        <Slider.Range
-          className="absolute h-full rounded-full"
-          style={{ background: rangeBg }}
-        />
+        <div
+          className="pointer-events-none absolute inset-[var(--ui-slider-capsule-padding)] overflow-hidden rounded-[var(--ui-slider-radius)]"
+        >
+          <div
+            className="absolute inset-y-0 rounded-[var(--ui-slider-radius)]"
+            style={{
+              left: `${fillLeftPct}%`,
+              width: `${fillWidthPct}%`,
+              minWidth:
+                fillWidthPct > 0 || (!isSignedZero && clamped >= min)
+                  ? 'var(--ui-slider-fill-min-width)'
+                  : 0,
+              background: rangeBg,
+            }}
+          />
+          {showDetent && (
+            <span
+              aria-hidden="true"
+              className="absolute top-1/2 h-[6px] w-[2px] -translate-x-1/2 -translate-y-1/2 rounded-full"
+              style={{
+                left: `${detentPct}%`,
+                background: 'var(--ui-control-detent)',
+              }}
+            />
+          )}
+        </div>
+        <Slider.Range className="sr-only" />
       </Slider.Track>
       <Slider.Thumb
         aria-label={ariaLabel}
-        className={[
-          'block h-[17px] w-[17px] rounded-full bg-white',
-          'border border-black/15 shadow-[0_2px_6px_rgba(0,0,0,0.24)]',
-          'transition-transform duration-150 ease-[var(--ease-apple)]',
-          'hover:scale-110 active:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]',
-        ].join(' ')}
+        className="block size-0 opacity-0 outline-none"
       />
     </Slider.Root>
   );
@@ -79,23 +119,101 @@ export function AppleSwitch({
   ariaLabel,
   surface = 'reader',
 }: AppleSwitchProps) {
-  const offBg = surface === 'reader' ? 'var(--r-control)' : 'var(--fill-control)';
+  const offBg = surface === 'reader' ? 'var(--r-control)' : 'var(--ui-control-track)';
 
   return (
     <Switch.Root
       checked={checked}
       onCheckedChange={onCheckedChange}
       aria-label={ariaLabel}
-      style={{ background: checked ? 'var(--success)' : offBg }}
-      className="relative inline-flex h-[24px] w-[42px] shrink-0 items-center rounded-full p-[2px] transition-colors duration-200 ease-[var(--ease-apple)]"
+      style={{ background: checked ? 'var(--ui-accent-solid)' : offBg }}
+      className="touch-hit-target relative inline-flex h-[24px] w-[42px] shrink-0 items-center rounded-[var(--ui-radius-pill)] p-[2px] transition-colors duration-[var(--ui-motion-duration-normal)] ease-[var(--ui-motion-easing-standard)]"
     >
       <Switch.Thumb
+        style={{ background: checked ? 'var(--ui-accent-contrast)' : 'var(--ui-surface-elevated)' }}
         className={[
-          'block h-[20px] w-[20px] rounded-full bg-white shadow-[0_1px_4px_rgba(0,0,0,0.26)]',
-          'transition-transform duration-200 ease-[var(--ease-apple)]',
+          'block h-[20px] w-[20px] rounded-[var(--ui-radius-pill)]',
+          'transition-transform duration-[var(--ui-motion-duration-normal)] ease-[var(--ui-motion-easing-standard)]',
           checked ? 'translate-x-[18px]' : 'translate-x-0',
         ].join(' ')}
       />
     </Switch.Root>
+  );
+}
+
+export interface CapsuleTabOption<T extends string> {
+  value: T;
+  label: ReactNode;
+  ariaLabel?: string;
+}
+
+export interface CapsuleTabsProps<T extends string> {
+  value: T;
+  options: readonly CapsuleTabOption<T>[];
+  onChange: (value: T) => void;
+  ariaLabel: string;
+  role?: 'tablist' | 'group';
+  surface?: 'ui' | 'reader';
+  size?: 'sm' | 'md';
+  fullWidth?: boolean;
+  className?: string;
+}
+
+export function CapsuleTabs<T extends string>({
+  value,
+  options,
+  onChange,
+  ariaLabel,
+  role = 'tablist',
+  surface = 'ui',
+  size = 'md',
+  fullWidth = true,
+  className = '',
+}: CapsuleTabsProps<T>) {
+  const count = Math.max(1, options.length);
+  const activeIndex = Math.max(
+    0,
+    options.findIndex((opt) => opt.value === value)
+  );
+
+  return (
+    <div
+      role={role}
+      aria-label={ariaLabel}
+      style={{ gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))` }}
+      className={[
+        'capsule-tabs',
+        surface === 'reader' ? 'capsule-tabs-reader' : '',
+        size === 'sm' ? 'capsule-tabs-sm' : '',
+        fullWidth ? 'w-full' : 'inline-grid',
+        className,
+      ].join(' ')}
+    >
+      <span
+        aria-hidden="true"
+        className="capsule-tabs-thumb"
+        style={{
+          width: `calc((100% - var(--ui-capsule-switcher-padding) * 2) / ${count})`,
+          transform: `translateX(${activeIndex * 100}%)`,
+        }}
+      />
+      {options.map((opt) => {
+        const active = opt.value === value;
+        return (
+          <button
+            key={opt.value}
+            type="button"
+            role={role === 'tablist' ? 'tab' : undefined}
+            aria-selected={role === 'tablist' ? active : undefined}
+            aria-pressed={role === 'group' ? active : undefined}
+            aria-label={opt.ariaLabel}
+            onClick={() => onChange(opt.value)}
+            className="capsule-tabs-item"
+          >
+            {opt.label}
+          </button>
+        );
+      })}
+    </div>
   );
 }

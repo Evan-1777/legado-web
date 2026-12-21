@@ -1,3 +1,5 @@
+import { Theme, type ThemeProps } from '@radix-ui/themes';
+import themes from './styles/warm/radix-theme.json';
 import { useEffect, useState } from 'react';
 import { ToastViewport } from '@/components/ui/Toast';
 import { BookshelfPage } from '@/features/bookshelf/BookshelfPage';
@@ -33,23 +35,26 @@ function useSystemDark(): boolean {
 export function App() {
   const route = useAppRoute();
   const systemDark = useSystemDark();
-  const { settings, updateSettings } = useSettingsStore();
+  const settings = useSettingsStore(s => s.settings);
   const hydrateForStartup = useFontStore((s) => s.hydrateForStartup);
 
   const [searchOpen, setSearchOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [settingsTab, setSettingsTab] = useState<SettingsTabId>('connection');
+  const [settingsTab, setSettingsTab] = useState<SettingsTabId>('preferences');
 
   const resolvedUiDark =
     settings.uiTheme === 'dark' ||
     (settings.uiTheme === 'system' && systemDark);
 
+  const appearance = resolvedUiDark ? 'dark' : 'light';
+
   // Sync root UI theme attribute & PWA status bar theme-color
   useEffect(() => {
-    document.documentElement.setAttribute(
-      'data-ui-theme',
-      resolvedUiDark ? 'dark' : 'light'
-    );
+    const root = document.documentElement;
+    root.dataset.theme = 'warm';
+    root.dataset.appearance = appearance;
+    root.classList.toggle('dark', resolvedUiDark);
+    root.setAttribute('data-ui-theme', appearance);
     const meta = document.getElementById('meta-theme-color');
     if (meta) {
       if (route.view === 'reader') {
@@ -68,10 +73,10 @@ export function App() {
         };
         meta.setAttribute('content', themeColors[effective] ?? '#ffffff');
       } else {
-        meta.setAttribute('content', resolvedUiDark ? '#000000' : '#f5f5f7');
+        meta.setAttribute('content', resolvedUiDark ? '#0d0906' : '#f7f2eb');
       }
     }
-  }, [resolvedUiDark, route.view, settings.theme, systemDark]);
+  }, [appearance, resolvedUiDark, route.view, settings.theme, systemDark]);
 
   // Hydrate persisted custom fonts from IndexedDB on startup
   useEffect(() => {
@@ -83,18 +88,13 @@ export function App() {
     setSettingsOpen(true);
   };
 
-  const toggleUiDark = () => {
-    updateSettings({ uiTheme: resolvedUiDark ? 'light' : 'dark' });
-  };
-
   return (
-    <>
+    <Theme {...themes.warm[appearance] as ThemeProps} hasBackground={false}>
       {route.view === 'bookshelf' ? (
         <BookshelfPage
           onOpenSearch={() => setSearchOpen(true)}
-          onOpenSettings={() => openSettings('connection')}
-          resolvedDark={resolvedUiDark}
-          onToggleUiDark={toggleUiDark}
+          onOpenSettings={() => openSettings('preferences')}
+          onOpenConnection={() => openSettings('connection')}
         />
       ) : (
         <ReaderPage
@@ -114,6 +114,6 @@ export function App() {
       />
 
       <ToastViewport />
-    </>
+    </Theme>
   );
 }

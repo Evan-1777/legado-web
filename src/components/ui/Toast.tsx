@@ -43,22 +43,24 @@ export function ToastViewport() {
       role="status"
       aria-live="polite"
       className={[
-        'pointer-events-none fixed left-1/2 z-120 -translate-x-1/2',
-        'bottom-[calc(26px+env(safe-area-inset-bottom))]',
-        'transition-all duration-200 ease-[var(--ease-apple)]',
+        'pointer-events-none fixed left-1/2 z-[var(--ui-z-index-tooltip)] -translate-x-1/2',
+        'bottom-[calc(26px+var(--ui-safe-area-bottom))]',
+        'transition-all duration-[var(--ui-motion-duration-normal)] ease-[var(--ui-motion-easing-standard)]',
         message ? 'translate-y-0 opacity-100' : 'translate-y-3 opacity-0',
       ].join(' ')}
     >
       {message && (
         <div
+          style={{
+            boxShadow: 'var(--ui-shadow-float)',
+          }}
           className={[
-            'flex items-center gap-2 rounded-full px-4 py-2 text-[13px] font-medium',
-            'backdrop-blur-[18px] shadow-[0_10px_28px_rgba(0,0,0,0.26)] border',
+            'flex items-center gap-2 rounded-[var(--ui-radius-pill)] border px-4 py-2 text-[13px] font-medium',
             tone === 'error'
-              ? 'border-[var(--danger)]/35 bg-[#2a1414]/92 text-[#ffd6d4]'
+              ? 'border-[var(--ui-status-danger-border)] bg-[var(--ui-status-danger-bg)] text-[var(--ui-status-danger-fg)]'
               : tone === 'success'
-                ? 'border-[var(--success)]/30 bg-[#14261a]/92 text-[#d4f7dc]'
-                : 'border-white/12 bg-[#1d1d1f]/90 text-[#f5f5f7]',
+                ? 'border-[var(--ui-status-success-border)] bg-[var(--ui-status-success-bg)] text-[var(--ui-status-success-fg)]'
+                : 'border-[var(--ui-glass-border)] bg-[var(--ui-glass-fallback-surface)] text-[var(--ui-text-primary)]',
           ].join(' ')}
         >
           {message}

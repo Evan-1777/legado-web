@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowUpDown, RefreshCw, Search } from 'lucide-react';
 import type { BookChapter } from '@/api/types';
 import { GlassModal } from '@/components/ui/GlassModal';
 import { IconButton } from '@/components/ui/IconButton';
-import { IconArrowUpDown, IconRefresh, IconSearch } from '@/components/ui/Icons';
 
 export interface TocDrawerProps {
   open: boolean;
@@ -83,7 +83,7 @@ export function TocDrawer({
             active={reversed}
             onClick={() => setReversed((r) => !r)}
           >
-            <IconArrowUpDown size={16} />
+            <ArrowUpDown size={16} strokeWidth={1.75} />
           </IconButton>
           <IconButton
             ariaLabel="刷新目录"
@@ -92,8 +92,9 @@ export function TocDrawer({
             disabled={refreshing}
             onClick={onRefresh}
           >
-            <IconRefresh
+            <RefreshCw
               size={16}
+              strokeWidth={1.75}
               className={refreshing ? 'animate-spin' : undefined}
             />
           </IconButton>
@@ -105,8 +106,9 @@ export function TocDrawer({
         style={{ borderBottom: '1px solid var(--r-divider)' }}
       >
         <div className="relative flex items-center">
-          <IconSearch
+          <Search
             size={14}
+            strokeWidth={1.75}
             className="pointer-events-none absolute left-3 opacity-60"
           />
           <input
@@ -161,11 +163,11 @@ export function TocDrawer({
                   style={{
                     top: `${rowIdx * ROW_HEIGHT}px`,
                     height: `${ROW_HEIGHT}px`,
-                    background: active ? 'var(--accent-soft)' : undefined,
-                    color: active ? 'var(--accent)' : 'var(--r-ink)',
+                    background: active ? 'var(--ui-accent-soft)' : undefined,
+                    color: active ? 'var(--ui-accent-text)' : 'var(--r-ink)',
                   }}
                   className={[
-                    'absolute inset-x-0 flex items-center justify-between gap-2.5 rounded-[10px] px-3 text-left text-[13.5px] transition-colors',
+                    'absolute inset-x-0 flex items-center justify-between gap-2.5 rounded-[var(--ui-radius-ctrl)] px-3 text-left text-[13.5px] transition-colors',
                     active ? 'font-semibold' : 'hover:bg-[var(--r-control)]',
                   ].join(' ')}
                 >
@@ -173,7 +175,7 @@ export function TocDrawer({
                   <span
                     className="shrink-0 text-[11px] tabular-nums"
                     style={{
-                      color: active ? 'var(--accent)' : 'var(--r-ink-muted)',
+                      color: active ? 'var(--ui-accent-text)' : 'var(--r-ink-muted)',
                     }}
                   >
                     {ch.index + 1}

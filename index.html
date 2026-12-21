@@ -6,7 +6,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Legado" />
-    <meta name="theme-color" content="#f5f5f7" id="meta-theme-color" />
+    <meta name="theme-color" content="#f7f2eb" id="meta-theme-color" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -23,9 +23,13 @@
               window.matchMedia &&
               window.matchMedia('(prefers-color-scheme: dark)').matches);
           var resolved = preferDark ? 'dark' : 'light';
-          document.documentElement.setAttribute('data-ui-theme', resolved);
+          var root = document.documentElement;
+          root.setAttribute('data-theme', 'warm');
+          root.setAttribute('data-appearance', resolved);
+          root.classList.toggle('dark', preferDark);
+          root.setAttribute('data-ui-theme', resolved);
           var meta = document.getElementById('meta-theme-color');
-          if (meta) meta.setAttribute('content', preferDark ? '#000000' : '#f5f5f7');
+          if (meta) meta.setAttribute('content', preferDark ? '#0d0906' : '#f7f2eb');
         } catch (_) {}
       })();
     </script>

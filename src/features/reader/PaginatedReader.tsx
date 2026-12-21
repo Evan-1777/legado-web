@@ -531,20 +531,22 @@ export const PaginatedReader = forwardRef<PaginatedReaderHandle, PaginatedReader
             }}
           />
         )}
-        <div
-          ref={trackRef}
-          className="paginated-track h-full will-change-transform"
-          style={{
-            columnWidth: colWidthPx > 0 ? `${colWidthPx}px` : undefined,
-            columnGap: `${columnGap}px`,
-            columnFill: 'auto',
-            transform: `translate3d(${translateX}px, 0, 0)`,
-            transition: animateNow
-              ? 'transform 300ms var(--ease-apple)'
-              : 'none',
-          }}
-        >
-          <ChapterView chapter={chapter} onImageClick={onImageClick} />
+        <div className="h-full overflow-hidden">
+          <div
+            ref={trackRef}
+            className="paginated-track h-full will-change-transform"
+            style={{
+              columnWidth: colWidthPx > 0 ? `${colWidthPx}px` : undefined,
+              columnGap: `${columnGap}px`,
+              columnFill: 'auto',
+              transform: `translate3d(${translateX}px, 0, 0)`,
+              transition: animateNow
+                ? 'transform 300ms var(--ease-apple)'
+                : 'none',
+            }}
+          >
+            <ChapterView chapter={chapter} onImageClick={onImageClick} />
+          </div>
         </div>
       </div>
     );

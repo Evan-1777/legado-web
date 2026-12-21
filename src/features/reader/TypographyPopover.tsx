@@ -1,22 +1,26 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { AppleSlider, AppleSwitch } from '@/components/ui/AppleControls';
+import {
+  AlignJustify,
+  AlignLeft,
+  BookOpen,
+  RotateCcw,
+  ScrollText,
+  Type,
+} from 'lucide-react';
+import { AppleSlider, AppleSwitch, CapsuleTabs } from '@/components/ui/AppleControls';
 import { GlassModal } from '@/components/ui/GlassModal';
 import { GlassPopover } from '@/components/ui/GlassPopover';
-import {
-  IconAlignJustify,
-  IconAlignLeft,
-  IconFont,
-  IconPageMode,
-  IconRotateCcw,
-  IconScrollMode,
-} from '@/components/ui/Icons';
 import { toast } from '@/components/ui/Toast';
 import { BUILTIN_FONTS } from '@/storage/fontManager';
 import { useFontStore } from '@/stores/fontStore';
 import {
+  DEFAULT_READER_SETTINGS,
   useSettingsStore,
   type FontWeightValue,
+  type PageAnimation,
   type ReaderTheme,
+  type ReadingMode,
+  type TextAlignValue,
 } from '@/stores/settingsStore';
 
 export interface TypographyPopoverProps {
@@ -41,7 +45,7 @@ const THEME_SWATCHES: {
     id: 'auto',
     label: '自动',
     bg: 'linear-gradient(135deg, #ffffff 50%, #1c1c1e 50%)',
-    fg: '#0071e3',
+    fg: 'var(--ui-accent-solid)',
   },
 ];
 
@@ -54,11 +58,11 @@ const WEIGHTS: { value: FontWeightValue; label: string }[] = [
 
 function useIsCompactViewport(): boolean {
   const [compact, setCompact] = useState(() =>
-    typeof window !== 'undefined' ? window.innerWidth < 640 : false
+    typeof window !== 'undefined' ? window.innerWidth <= 599 : false
   );
 
   useEffect(() => {
-    const mq = window.matchMedia('(max-width: 639px)');
+    const mq = window.matchMedia('(max-width: 599px)');
     const onChange = () => setCompact(mq.matches);
     onChange();
     mq.addEventListener('change', onChange);
@@ -88,92 +92,48 @@ export function TypographyPopover({
   const panelBody = (
     <div className="flex flex-col gap-3.5 p-4 text-[13px]" style={{ color: 'var(--r-ink)' }}>
       {/* Segmented Tabs: 外观 / 版式 */}
-      <div
-        role="tablist"
-        className="grid grid-cols-2 gap-1 rounded-[11px] p-[3px]"
-        style={{ background: 'var(--r-control)' }}
-      >
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === 'appearance'}
-          onClick={() => setTab('appearance')}
-          style={
-            tab === 'appearance'
-              ? { background: 'var(--r-bg)', color: 'var(--r-ink)' }
-              : { color: 'var(--r-ink-muted)' }
-          }
-          className={[
-            'h-[30px] rounded-[8px] text-[13px] font-medium transition-all duration-150',
-            tab === 'appearance' ? 'shadow-[0_1px_4px_rgba(0,0,0,0.14)]' : '',
-          ].join(' ')}
-        >
-          外观
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === 'layout'}
-          onClick={() => setTab('layout')}
-          style={
-            tab === 'layout'
-              ? { background: 'var(--r-bg)', color: 'var(--r-ink)' }
-              : { color: 'var(--r-ink-muted)' }
-          }
-          className={[
-            'h-[30px] rounded-[8px] text-[13px] font-medium transition-all duration-150',
-            tab === 'layout' ? 'shadow-[0_1px_4px_rgba(0,0,0,0.14)]' : '',
-          ].join(' ')}
-        >
-          版式与边距
-        </button>
-      </div>
+      <CapsuleTabs<'appearance' | 'layout'>
+        value={tab}
+        surface="reader"
+        ariaLabel="排版面板分类"
+        options={[
+          { value: 'appearance', label: '外观' },
+          { value: 'layout', label: '版式与边距' },
+        ]}
+        onChange={setTab}
+      />
 
       {tab === 'appearance' ? (
         <div className="flex flex-col gap-3.5">
           {/* Reading Mode */}
           <div>
-            <div
-              className="grid grid-cols-2 gap-1 rounded-[11px] p-[3px]"
-              style={{ background: 'var(--r-control)' }}
-            >
-              <button
-                type="button"
-                onClick={() => updateSettings({ readingMode: 'scroll' })}
-                style={
-                  settings.readingMode === 'scroll'
-                    ? { background: 'var(--r-bg)', color: 'var(--r-ink)' }
-                    : { color: 'var(--r-ink-muted)' }
-                }
-                className={[
-                  'inline-flex h-[32px] items-center justify-center gap-1.5 rounded-[8px] text-[13px] font-medium transition-all',
-                  settings.readingMode === 'scroll'
-                    ? 'shadow-[0_1px_4px_rgba(0,0,0,0.14)]'
-                    : '',
-                ].join(' ')}
-              >
-                <IconScrollMode size={15} />
-                <span>滚动</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => updateSettings({ readingMode: 'paginated' })}
-                style={
-                  settings.readingMode === 'paginated'
-                    ? { background: 'var(--r-bg)', color: 'var(--r-ink)' }
-                    : { color: 'var(--r-ink-muted)' }
-                }
-                className={[
-                  'inline-flex h-[32px] items-center justify-center gap-1.5 rounded-[8px] text-[13px] font-medium transition-all',
-                  settings.readingMode === 'paginated'
-                    ? 'shadow-[0_1px_4px_rgba(0,0,0,0.14)]'
-                    : '',
-                ].join(' ')}
-              >
-                <IconPageMode size={15} />
-                <span>分页</span>
-              </button>
-            </div>
+            <CapsuleTabs<ReadingMode>
+              role="group"
+              surface="reader"
+              ariaLabel="阅读模式"
+              value={settings.readingMode}
+              options={[
+                {
+                  value: 'scroll',
+                  label: (
+                    <>
+                      <ScrollText size={15} strokeWidth={1.75} />
+                      <span>滚动</span>
+                    </>
+                  ),
+                },
+                {
+                  value: 'paginated',
+                  label: (
+                    <>
+                      <BookOpen size={15} strokeWidth={1.75} />
+                      <span>分页</span>
+                    </>
+                  ),
+                },
+              ]}
+              onChange={(readingMode) => updateSettings({ readingMode })}
+            />
 
             {settings.readingMode === 'paginated' && (
               <div className="mt-2.5 flex items-center justify-between">
@@ -233,9 +193,9 @@ export function TypographyPopover({
                   onOpenChange(false);
                   onOpenFontLibrary();
                 }}
-                className="inline-flex items-center gap-1 text-[12px] font-medium text-[var(--accent)] hover:opacity-80"
+                className="touch-hit-target inline-flex items-center gap-1 text-[12px] font-medium text-[var(--ui-accent-text)] hover:opacity-80"
               >
-                <IconFont size={13} />
+                <Type size={13} strokeWidth={1.75} />
                 <span>字体库</span>
               </button>
             </div>
@@ -334,32 +294,20 @@ export function TypographyPopover({
               >
                 字重
               </div>
-              <div
-                className="grid grid-cols-4 gap-1 rounded-[10px] p-[3px]"
-                style={{ background: 'var(--r-control)' }}
-              >
-                {WEIGHTS.map((w) => {
-                  const active = settings.fontWeight === w.value;
-                  return (
-                    <button
-                      key={w.value}
-                      type="button"
-                      onClick={() => updateSettings({ fontWeight: w.value })}
-                      style={
-                        active
-                          ? { background: 'var(--r-bg)', color: 'var(--r-ink)' }
-                          : { color: 'var(--r-ink-muted)' }
-                      }
-                      className={[
-                        'h-[28px] rounded-[7px] text-[12px] font-medium transition-all',
-                        active ? 'shadow-[0_1px_3px_rgba(0,0,0,0.14)]' : '',
-                      ].join(' ')}
-                    >
-                      {w.label}
-                    </button>
-                  );
-                })}
-              </div>
+              <CapsuleTabs<`${FontWeightValue}`>
+                role="group"
+                surface="reader"
+                size="sm"
+                ariaLabel="字重"
+                value={String(settings.fontWeight) as `${FontWeightValue}`}
+                options={WEIGHTS.map((w) => ({
+                  value: String(w.value) as `${FontWeightValue}`,
+                  label: w.label,
+                }))}
+                onChange={(v) =>
+                  updateSettings({ fontWeight: Number(v) as FontWeightValue })
+                }
+              />
             </div>
           </div>
         </div>
@@ -370,6 +318,7 @@ export function TypographyPopover({
             label="行高"
             valueText={settings.lineHeight.toFixed(2)}
             value={settings.lineHeight}
+            defaultValue={DEFAULT_READER_SETTINGS.lineHeight}
             min={1.3}
             max={2.4}
             step={0.04}
@@ -379,6 +328,7 @@ export function TypographyPopover({
             label="字间距"
             valueText={`${settings.letterSpacing.toFixed(3)}em`}
             value={settings.letterSpacing}
+            defaultValue={DEFAULT_READER_SETTINGS.letterSpacing}
             min={0}
             max={0.16}
             step={0.005}
@@ -388,6 +338,7 @@ export function TypographyPopover({
             label="段间距"
             valueText={`${settings.paragraphSpacing}px`}
             value={settings.paragraphSpacing}
+            defaultValue={DEFAULT_READER_SETTINGS.paragraphSpacing}
             min={0}
             max={36}
             step={2}
@@ -403,6 +354,7 @@ export function TypographyPopover({
               label="左右边距"
               valueText={`${settings.paddingX}px`}
               value={settings.paddingX}
+              defaultValue={DEFAULT_READER_SETTINGS.paddingX}
               min={12}
               max={96}
               step={4}
@@ -412,6 +364,7 @@ export function TypographyPopover({
               label="上下边距"
               valueText={`${settings.paddingY}px`}
               value={settings.paddingY}
+              defaultValue={DEFAULT_READER_SETTINGS.paddingY}
               min={8}
               max={72}
               step={2}
@@ -421,6 +374,7 @@ export function TypographyPopover({
               label="版心宽度"
               valueText={`${settings.maxWidth}px`}
               value={settings.maxWidth}
+              defaultValue={DEFAULT_READER_SETTINGS.maxWidth}
               min={480}
               max={1080}
               step={20}
@@ -430,6 +384,7 @@ export function TypographyPopover({
               label="双栏栏距"
               valueText={`${settings.columnGap}px`}
               value={settings.columnGap}
+              defaultValue={DEFAULT_READER_SETTINGS.columnGap}
               min={24}
               max={80}
               step={4}
@@ -444,70 +399,44 @@ export function TypographyPopover({
           >
             <div className="flex items-center justify-between gap-3">
               <span>对齐方式</span>
-              <div
-                className="grid w-[124px] grid-cols-2 gap-1 rounded-[9px] p-[2px]"
-                style={{ background: 'var(--r-control)' }}
-              >
-                <button
-                  type="button"
-                  aria-label="两端对齐"
-                  onClick={() => updateSettings({ textAlign: 'justify' })}
-                  style={
-                    settings.textAlign === 'justify'
-                      ? { background: 'var(--r-bg)', color: 'var(--r-ink)' }
-                      : { color: 'var(--r-ink-muted)' }
-                  }
-                  className="inline-flex h-[26px] items-center justify-center rounded-[7px]"
-                >
-                  <IconAlignJustify size={14} />
-                </button>
-                <button
-                  type="button"
-                  aria-label="左对齐"
-                  onClick={() => updateSettings({ textAlign: 'left' })}
-                  style={
-                    settings.textAlign === 'left'
-                      ? { background: 'var(--r-bg)', color: 'var(--r-ink)' }
-                      : { color: 'var(--r-ink-muted)' }
-                  }
-                  className="inline-flex h-[26px] items-center justify-center rounded-[7px]"
-                >
-                  <IconAlignLeft size={14} />
-                </button>
-              </div>
+              <CapsuleTabs<TextAlignValue>
+                role="group"
+                surface="reader"
+                size="sm"
+                fullWidth={false}
+                ariaLabel="对齐方式"
+                value={settings.textAlign}
+                options={[
+                  {
+                    value: 'justify',
+                    ariaLabel: '两端对齐',
+                    label: <AlignJustify size={14} strokeWidth={1.75} />,
+                  },
+                  {
+                    value: 'left',
+                    ariaLabel: '左对齐',
+                    label: <AlignLeft size={14} strokeWidth={1.75} />,
+                  },
+                ]}
+                onChange={(textAlign) => updateSettings({ textAlign })}
+              />
             </div>
 
             <div className="flex items-center justify-between gap-3">
               <span>翻页动效</span>
-              <div
-                className="grid w-[124px] grid-cols-2 gap-1 rounded-[9px] p-[2px]"
-                style={{ background: 'var(--r-control)' }}
-              >
-                <button
-                  type="button"
-                  onClick={() => updateSettings({ pageAnimation: 'slide' })}
-                  style={
-                    settings.pageAnimation === 'slide'
-                      ? { background: 'var(--r-bg)', color: 'var(--r-ink)' }
-                      : { color: 'var(--r-ink-muted)' }
-                  }
-                  className="h-[26px] rounded-[7px] text-[12px] font-medium"
-                >
-                  平滑
-                </button>
-                <button
-                  type="button"
-                  onClick={() => updateSettings({ pageAnimation: 'none' })}
-                  style={
-                    settings.pageAnimation === 'none'
-                      ? { background: 'var(--r-bg)', color: 'var(--r-ink)' }
-                      : { color: 'var(--r-ink-muted)' }
-                  }
-                  className="h-[26px] rounded-[7px] text-[12px] font-medium"
-                >
-                  无
-                </button>
-              </div>
+              <CapsuleTabs<PageAnimation>
+                role="group"
+                surface="reader"
+                size="sm"
+                fullWidth={false}
+                ariaLabel="翻页动效"
+                value={settings.pageAnimation}
+                options={[
+                  { value: 'slide', label: '平滑' },
+                  { value: 'none', label: '无' },
+                ]}
+                onChange={(pageAnimation) => updateSettings({ pageAnimation })}
+              />
             </div>
 
             <div className="flex items-center justify-between">
@@ -554,9 +483,9 @@ export function TypographyPopover({
                 toast.show('已恢复默认排版');
               }}
               style={{ background: 'var(--r-control)', color: 'var(--r-ink)' }}
-              className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-[11px] text-[13px] font-medium transition-opacity hover:opacity-85"
+              className="touch-hit-target inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-[var(--ui-radius-ctrl)] text-[13px] font-medium transition-opacity hover:opacity-85"
             >
-              <IconRotateCcw size={14} />
+              <RotateCcw size={14} strokeWidth={1.75} />
               <span>恢复默认</span>
             </button>
           </div>
@@ -602,6 +531,7 @@ interface SliderRowProps {
   label: string;
   valueText: string;
   value: number;
+  defaultValue: number;
   min: number;
   max: number;
   step: number;
@@ -612,19 +542,36 @@ function SliderRow({
   label,
   valueText,
   value,
+  defaultValue,
   min,
   max,
   step,
   onChange,
 }: SliderRowProps) {
+  const atDefault = Math.abs(value - defaultValue) < step / 2;
+
   return (
     <div className="flex flex-col gap-1">
       <div className="flex items-center justify-between text-[12px]">
         <span style={{ color: 'var(--r-ink-muted)' }}>{label}</span>
-        <span className="font-medium tabular-nums">{valueText}</span>
+        <button
+          type="button"
+          onClick={() => {
+            if (!atDefault) onChange(defaultValue);
+          }}
+          onDoubleClick={() => onChange(defaultValue)}
+          aria-label={atDefault ? `${label} ${valueText}` : `重置${label}为默认`}
+          className={[
+            'font-medium tabular-nums rounded px-1 -mr-1 transition-colors',
+            atDefault ? 'cursor-default' : 'cursor-pointer hover:bg-[var(--r-control)]',
+          ].join(' ')}
+        >
+          {valueText}
+        </button>
       </div>
       <AppleSlider
         value={value}
+        defaultValue={defaultValue}
         min={min}
         max={max}
         step={step}

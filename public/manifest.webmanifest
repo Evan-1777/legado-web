@@ -3,8 +3,8 @@
   "short_name": "Legado",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#f5f5f7",
-  "theme_color": "#f5f5f7",
+  "background_color": "#f7f2eb",
+  "theme_color": "#f7f2eb",
   "orientation": "any",
   "icons": [
     {
