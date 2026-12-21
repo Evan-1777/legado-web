@@ -6,7 +6,10 @@ export interface AppleSliderProps {
   min: number;
   max: number;
   step?: number;
+  defaultValue?: number;
   ariaLabel: string;
+  valueText?: string;
+  disabled?: boolean;
   onChange: (value: number) => void;
   onCommit?: (value: number) => void;
   surface?: 'ui' | 'reader';
@@ -18,14 +21,38 @@ export function AppleSlider({
   min,
   max,
   step = 1,
+  defaultValue,
   ariaLabel,
+  valueText,
+  disabled = false,
   onChange,
   onCommit,
   surface = 'reader',
   className = '',
 }: AppleSliderProps) {
-  const trackBg = surface === 'reader' ? 'var(--r-control)' : 'var(--fill-control)';
-  const rangeBg = surface === 'reader' ? 'var(--r-progress)' : 'var(--accent)';
+  const range = Math.max(1e-9, max - min);
+  const clamp = (v: number) => Math.max(min, Math.min(max, v));
+  const pctOf = (v: number) => ((clamp(v) - min) / range) * 100;
+
+  const anchor = min < 0 && max > 0 ? 0 : min;
+  const anchorPct = pctOf(anchor);
+  const valuePct = pctOf(value);
+  const fillLeft = Math.min(anchorPct, valuePct);
+  const fillWidth = Math.abs(valuePct - anchorPct);
+
+  const showDetent =
+    typeof defaultValue === 'number' &&
+    Number.isFinite(defaultValue) &&
+    Math.abs(value - defaultValue) >= step / 2;
+  const detentPct = showDetent ? pctOf(defaultValue) : null;
+
+  const showFill = fillWidth > 0.0001;
+  const fillStyle = showFill
+    ? {
+        left: `${fillLeft}%`,
+        width: `max(var(--ui-slider-fill-min-width), ${fillWidth}%)`,
+      }
+    : undefined;
 
   return (
     <Slider.Root
@@ -33,6 +60,7 @@ export function AppleSlider({
       min={min}
       max={max}
       step={step}
+      disabled={disabled}
       onValueChange={([next]) => {
         if (typeof next === 'number') onChange(next);
       }}
@@ -40,27 +68,28 @@ export function AppleSlider({
         if (typeof next === 'number' && onCommit) onCommit(next);
       }}
       className={[
-        'relative flex h-5 w-full touch-none select-none items-center cursor-pointer',
+        'capsule-slider relative flex w-full touch-none select-none items-center',
+        surface === 'reader' ? 'capsule-slider--reader' : 'capsule-slider--ui',
         className,
       ].join(' ')}
     >
-      <Slider.Track
-        className="relative h-1 grow overflow-hidden rounded-full"
-        style={{ background: trackBg }}
-      >
-        <Slider.Range
-          className="absolute h-full rounded-full"
-          style={{ background: rangeBg }}
-        />
+      <Slider.Track className="capsule-slider-track relative grow overflow-hidden">
+        <span className="capsule-slider-inner" aria-hidden="true">
+          {fillStyle && (
+            <span className="capsule-slider-fill" style={fillStyle} />
+          )}
+          {detentPct !== null && (
+            <span
+              className="capsule-slider-detent"
+              style={{ left: `${detentPct}%` }}
+            />
+          )}
+        </span>
       </Slider.Track>
       <Slider.Thumb
         aria-label={ariaLabel}
-        className={[
-          'block h-[17px] w-[17px] rounded-full bg-white',
-          'border border-black/15 shadow-[0_2px_6px_rgba(0,0,0,0.24)]',
-          'transition-transform duration-150 ease-[var(--ease-apple)]',
-          'hover:scale-110 active:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]',
-        ].join(' ')}
+        aria-valuetext={valueText}
+        className="capsule-slider-thumb block size-0"
       />
     </Slider.Root>
   );
@@ -71,6 +100,7 @@ export interface AppleSwitchProps {
   onCheckedChange: (checked: boolean) => void;
   ariaLabel: string;
   surface?: 'ui' | 'reader';
+  disabled?: boolean;
 }
 
 export function AppleSwitch({
@@ -78,24 +108,21 @@ export function AppleSwitch({
   onCheckedChange,
   ariaLabel,
   surface = 'reader',
+  disabled = false,
 }: AppleSwitchProps) {
-  const offBg = surface === 'reader' ? 'var(--r-control)' : 'var(--fill-control)';
-
   return (
     <Switch.Root
       checked={checked}
       onCheckedChange={onCheckedChange}
       aria-label={ariaLabel}
-      style={{ background: checked ? 'var(--success)' : offBg }}
-      className="relative inline-flex h-[24px] w-[42px] shrink-0 items-center rounded-full p-[2px] transition-colors duration-200 ease-[var(--ease-apple)]"
+      disabled={disabled}
+      className={[
+        'apple-switch relative inline-flex shrink-0 items-center rounded-full',
+        surface === 'reader' ? 'apple-switch--reader' : 'apple-switch--ui',
+        checked ? 'is-checked' : '',
+      ].join(' ')}
     >
-      <Switch.Thumb
-        className={[
-          'block h-[20px] w-[20px] rounded-full bg-white shadow-[0_1px_4px_rgba(0,0,0,0.26)]',
-          'transition-transform duration-200 ease-[var(--ease-apple)]',
-          checked ? 'translate-x-[18px]' : 'translate-x-0',
-        ].join(' ')}
-      />
+      <Switch.Thumb className={['apple-switch-thumb block rounded-full', checked ? 'is-checked' : ''].join(' ')} />
     </Switch.Root>
   );
 }

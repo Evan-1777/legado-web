@@ -273,3 +273,122 @@ describe('measureContentRightEdge', () => {
     expect(measureContentRightEdge(track)).toBe(600);
   });
 });
+
+describe('pagination boundary regressions', () => {
+  it('keeps stepPx equal to inner width plus column gap on even and odd widths', () => {
+    const even = computePaginatedLayout({
+      viewportWidth: 1024,
+      viewportHeight: 768,
+      paddingX: 32,
+      maxWidth: 720,
+      columnGap: 32,
+      twoColumnOnWide: true,
+    });
+    expect(even.columns).toBe(2);
+    expect(even.innerWidth).toBe(960);
+    expect(even.columnWidth).toBe(464);
+    expect(even.stepPx).toBe(even.innerWidth + 32);
+
+    const odd = computePaginatedLayout({
+      viewportWidth: 1025,
+      viewportHeight: 768,
+      paddingX: 32,
+      maxWidth: 720,
+      columnGap: 32,
+      twoColumnOnWide: true,
+    });
+    expect(odd.columns).toBe(2);
+    expect(odd.innerWidth).toBe(961);
+    expect(odd.columnWidth).toBe(464);
+    expect(odd.stepPx).toBe(odd.innerWidth + 32);
+    expect(odd.stepPx).toBe(993);
+  });
+
+  it('centers single-column pages on odd portrait widths and never creates blank tail pages', () => {
+    const single = computePaginatedLayout({
+      viewportWidth: 841,
+      viewportHeight: 1194,
+      paddingX: 32,
+      maxWidth: 720,
+      columnGap: 48,
+      twoColumnOnWide: true,
+    });
+    expect(single.columns).toBe(1);
+    expect(single.effectivePaddingX).toBe(60);
+    expect(single.innerWidth).toBe(721);
+    expect(single.stepPx).toBe(single.innerWidth + 48);
+
+    // Two full pages of content: page 2 ends exactly at 2*step - gap.
+    const step = 992;
+    const gap = 32;
+    const twoFullPagesRight = step + (step - gap);
+    expect(computeTotalPages(twoFullPagesRight, twoFullPagesRight, gap, step)).toBe(2);
+    expect(computeTotalPages(twoFullPagesRight + 16, twoFullPagesRight + 16, gap, step)).toBe(3);
+    expect(computeTotalPages(step - gap, step - gap, gap, step)).toBe(1);
+  });
+
+  it('resolves cross-paragraph UTF-16 offsets without skipping the next paragraph', () => {
+    const first = {
+      start: 0,
+      end: 5,
+      text: 'A😀BC',
+      rects: [{ left: 0, right: 50 }],
+      charRects: [
+        { left: 0, right: 10 },
+        { left: 10, right: 30 },
+        { left: 10, right: 30 },
+        { left: 30, right: 40 },
+        { left: 40, right: 50 },
+      ],
+    };
+    const second = {
+      start: 5,
+      end: 11,
+      text: '你好世界😀',
+      rects: [{ left: 100, right: 160 }],
+      charRects: [
+        { left: 100, right: 110 },
+        { left: 110, right: 120 },
+        { left: 120, right: 130 },
+        { left: 130, right: 140 },
+        { left: 140, right: 160 },
+        { left: 140, right: 160 },
+      ],
+    };
+    const track = buildTrack([first, second]);
+    expect(resolvePageCharPos(track, 1, 100, 0)).toBe(5);
+    expect(resolvePageCharPos(track, 1, 100, 0)).not.toBe(0);
+    expect(resolveCharPosPage(track, 5, 100, 2)).toBe(1);
+    expect(resolveCharPosPage(track, 10, 100, 2)).toBe(1);
+    expect(resolveCharPosPage(track, 11, 100, 2)).toBe(1);
+  });
+
+  it('maps consecutive page starts monotonically and clamps the final page', () => {
+    const charRects = Array.from({ length: 15 }, (_, i) => {
+      const page = Math.floor(i / 5);
+      const pos = i % 5;
+      return { left: page * 100 + pos * 10, right: page * 100 + pos * 10 + 10 };
+    });
+    const track = buildTrack([
+      {
+        start: 0,
+        end: 15,
+        text: 'ABCDEFGHIJKLMNO',
+        rects: [
+          { left: 0, right: 50 },
+          { left: 100, right: 150 },
+          { left: 200, right: 250 },
+        ],
+        charRects,
+      },
+    ]);
+    const positions = [0, 1, 2].map((page) => resolvePageCharPos(track, page, 100, 0));
+    expect(positions).toEqual([0, 5, 10]);
+    expect(positions[0]).toBeLessThan(positions[1]);
+    expect(positions[1]).toBeLessThan(positions[2]);
+    expect(resolveCharPosPage(track, 0, 100, 3)).toBe(0);
+    expect(resolveCharPosPage(track, 5, 100, 3)).toBe(1);
+    expect(resolveCharPosPage(track, 10, 100, 3)).toBe(2);
+    expect(resolveCharPosPage(track, 999, 100, 3)).toBe(2);
+  });
+});

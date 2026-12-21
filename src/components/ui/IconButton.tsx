@@ -1,4 +1,5 @@
 import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
+import { Tooltip } from '@radix-ui/themes';
 
 export interface IconButtonProps
   extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'aria-label'> {
@@ -9,12 +10,6 @@ export interface IconButtonProps
   surface?: 'ui' | 'reader';
   tooltip?: string;
 }
-
-const SIZE_CLASS: Record<NonNullable<IconButtonProps['size']>, string> = {
-  sm: 'h-8 w-8',
-  md: 'h-9 w-9',
-  lg: 'h-11 w-11',
-};
 
 export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(
   function IconButton(
@@ -31,33 +26,30 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(
     },
     ref
   ) {
-    const baseStyle =
-      surface === 'reader'
-        ? active
-          ? 'bg-[var(--accent-soft)] text-[var(--accent)]'
-          : 'text-[var(--r-ink)] hover:bg-[var(--r-control)] active:bg-[var(--r-control-hover)]'
-        : active
-          ? 'bg-[var(--accent-soft)] text-[var(--accent)]'
-          : 'text-[var(--ink-primary)] hover:bg-[var(--fill-control)] active:bg-[var(--fill-control-hover)]';
-
-    return (
+    const button = (
       <button
         ref={ref}
         type={type}
         aria-label={ariaLabel}
-        title={tooltip ?? ariaLabel}
+        aria-pressed={active || undefined}
         className={[
-          'relative inline-flex shrink-0 items-center justify-center rounded-full',
-          'transition-[background-color,transform,color] duration-150 ease-[var(--ease-apple)]',
-          'active:scale-[0.94] disabled:pointer-events-none disabled:opacity-35',
-          SIZE_CLASS[size],
-          baseStyle,
+          'ui-icon-button relative inline-flex shrink-0 items-center justify-center',
+          `ui-icon-button--${size}`,
+          `ui-icon-button--${surface}`,
+          active ? 'is-active' : '',
           className,
         ].join(' ')}
         {...rest}
       >
         {children}
       </button>
+    );
+
+    if (!tooltip) return button;
+    return (
+      <Tooltip content={tooltip} delayDuration={350}>
+        {button}
+      </Tooltip>
     );
   }
 );

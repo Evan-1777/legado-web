@@ -1,7 +1,7 @@
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
+import { X } from 'lucide-react';
 import { IconButton } from './IconButton';
-import { IconClose } from './Icons';
 
 export interface GlassModalProps {
   open: boolean;
@@ -16,12 +16,6 @@ export interface GlassModalProps {
   children: ReactNode;
 }
 
-const DIALOG_SIZE: Record<NonNullable<GlassModalProps['size']>, string> = {
-  compact: 'w-[min(390px,calc(100vw-32px))]',
-  md: 'w-[min(560px,calc(100vw-32px))]',
-  lg: 'w-[min(680px,calc(100vw-32px))]',
-};
-
 export function GlassModal({
   open,
   onOpenChange,
@@ -35,88 +29,59 @@ export function GlassModal({
   children,
 }: GlassModalProps) {
   const isReader = surface === 'reader';
+  const returnFocusRef = useRef<HTMLElement | null>(null);
+  const wasOpenRef = useRef(false);
 
-  const overlayClass =
-    'fixed inset-0 z-90 bg-[var(--l3-scrim)] backdrop-blur-[8px] anim-fade-in';
-
-  const surfaceStyle = isReader
-    ? {
-        background: 'var(--r-panel-bg)',
-        color: 'var(--r-ink)',
-        borderColor: 'var(--r-glass-border)',
-      }
-    : {
-        background: 'var(--l3-bg)',
-        color: 'var(--ink-primary)',
-        borderColor: 'var(--l2-border)',
-      };
-
-  const dividerColor = isReader ? 'var(--r-divider)' : 'var(--divider)';
-
-  let contentClass = '';
-  if (variant === 'dialog') {
-    contentClass = [
-      'fixed left-1/2 top-1/2 z-95 -translate-x-1/2 -translate-y-1/2',
-      DIALOG_SIZE[size],
-      'max-h-[min(700px,calc(100dvh-40px))] rounded-[22px] border',
-      'backdrop-blur-[30px] backdrop-saturate-[180%] shadow-[var(--l3-shadow)]',
-      'flex flex-col overflow-hidden anim-modal-in focus:outline-none',
-    ].join(' ');
-  } else if (variant === 'drawer-left') {
-    contentClass = [
-      'fixed inset-y-0 left-0 z-95 w-[min(368px,88vw)] border-r',
-      'backdrop-blur-[30px] backdrop-saturate-[180%] shadow-[var(--l3-shadow)]',
-      'flex flex-col overflow-hidden pt-safe pb-safe anim-drawer-left-in focus:outline-none',
-    ].join(' ');
-  } else {
-    contentClass = [
-      'fixed inset-x-0 bottom-0 z-95 max-h-[85dvh] rounded-t-[24px] border-t',
-      'backdrop-blur-[30px] backdrop-saturate-[180%] shadow-[var(--l3-shadow)]',
-      'flex flex-col overflow-hidden pb-safe anim-sheet-up-in focus:outline-none',
-    ].join(' ');
+  if (open && !wasOpenRef.current && typeof document !== 'undefined') {
+    const active = document.activeElement;
+    if (active instanceof HTMLElement && active !== document.body) {
+      returnFocusRef.current = active;
+    }
   }
+
+  useEffect(() => {
+    wasOpenRef.current = open;
+  }, [open]);
 
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className={overlayClass} />
+        <Dialog.Overlay className="modal-overlay anim-fade-in" />
         <Dialog.Content
-          style={surfaceStyle}
-          className={contentClass}
-          aria-describedby={description ? undefined : undefined}
+          onCloseAutoFocus={(event) => {
+            const target = returnFocusRef.current;
+            if (target && target.isConnected) {
+              event.preventDefault();
+              target.focus({ preventScroll: true });
+              returnFocusRef.current = null;
+            }
+          }}
+          className={[
+            'modal-surface anim-modal-in focus:outline-none',
+            `modal-surface--${variant}`,
+            `modal-surface--${size}`,
+            isReader ? 'modal-surface--reader' : 'modal-surface--ui',
+          ].join(' ')}
         >
-          <div
-            className="flex shrink-0 items-center justify-between gap-3 px-5 py-4"
-            style={{ borderBottom: `1px solid ${dividerColor}` }}
-          >
-            <Dialog.Title className="m-0 truncate text-[16.5px] font-semibold tracking-[-0.01em]">
-              {title}
-            </Dialog.Title>
+          <div className="modal-header">
+            <Dialog.Title className="modal-title truncate">{title}</Dialog.Title>
             <div className="flex shrink-0 items-center gap-1">
               {headerActions}
               {!hideClose && (
                 <Dialog.Close asChild>
-                  <IconButton
-                    ariaLabel="关闭"
-                    size="sm"
-                    surface={surface}
-                  >
-                    <IconClose size={17} />
+                  <IconButton ariaLabel="关闭" size="sm" surface={surface}>
+                    <X size={17} />
                   </IconButton>
                 </Dialog.Close>
               )}
             </div>
           </div>
 
-          {description ? (
-            <Dialog.Description className="sr-only">{description}</Dialog.Description>
-          ) : (
-            <Dialog.Description className="sr-only">{title}</Dialog.Description>
-          )}
+          <Dialog.Description className="sr-only">
+            {description || title}
+          </Dialog.Description>
 
-          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-            {children}
-          </div>
+          <div className="modal-body">{children}</div>
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

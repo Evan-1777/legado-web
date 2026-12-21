@@ -24,8 +24,6 @@ export function GlassPopover({
   className = '',
   surface = 'reader',
 }: GlassPopoverProps) {
-  const isReader = surface === 'reader';
-
   return (
     <Popover.Root open={open} onOpenChange={onOpenChange}>
       <Popover.Trigger asChild>{trigger}</Popover.Trigger>
@@ -35,17 +33,9 @@ export function GlassPopover({
           side={side}
           sideOffset={sideOffset}
           collisionPadding={12}
-          style={{
-            background: isReader ? 'var(--r-panel-bg)' : 'var(--l3-bg)',
-            color: isReader ? 'var(--r-ink)' : 'var(--ink-primary)',
-            borderColor: isReader ? 'var(--r-glass-border)' : 'var(--l2-border)',
-            boxShadow: isReader
-              ? 'var(--l3-shadow), var(--r-glass-highlight)'
-              : 'var(--l3-shadow), var(--l2-highlight)',
-          }}
           className={[
-            'z-85 rounded-[20px] border backdrop-blur-[30px] backdrop-saturate-[180%]',
-            'anim-popover-in focus:outline-none',
+            'glass-popover anim-popover-in focus:outline-none',
+            surface === 'reader' ? 'glass-popover--reader' : 'glass-popover--ui',
             className,
           ].join(' ')}
         >

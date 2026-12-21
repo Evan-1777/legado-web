@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
+import { Upload } from 'lucide-react';
 import { addLocalBook } from '@/api/client';
 import { GlassModal } from '@/components/ui/GlassModal';
-import { IconUpload } from '@/components/ui/Icons';
 import { toast } from '@/components/ui/Toast';
 import { useBookshelfStore } from '@/stores/bookshelfStore';
 import { useConnectionStore } from '@/stores/connectionStore';
@@ -12,6 +12,7 @@ export interface UploadBookModalProps {
 }
 
 const ACCEPTED_EXT = '.txt,.epub,.umd,.cbz,.pdf';
+const ACCEPTED_SET = new Set(ACCEPTED_EXT.split(','));
 
 function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -42,6 +43,13 @@ export function UploadBookModal({ open, onOpenChange }: UploadBookModalProps) {
 
   const acceptFile = (file: File | undefined | null) => {
     if (!file) return;
+    const ext = `.${file.name.split('.').pop()?.toLowerCase() ?? ''}`;
+    if (!ACCEPTED_SET.has(ext)) {
+      setError('不支持的文件格式，请选择 TXT、EPUB、UMD、CBZ 或 PDF');
+      setSelectedFile(null);
+      setProgress(0);
+      return;
+    }
     setSelectedFile(file);
     setError(null);
     setProgress(0);
@@ -75,17 +83,10 @@ export function UploadBookModal({ open, onOpenChange }: UploadBookModalProps) {
       title="上传本地书籍"
       size="compact"
     >
-      <div className="flex flex-col gap-4 p-5">
-        <div
-          role="button"
-          tabIndex={0}
+      <div className="upload-panel">
+        <button
+          type="button"
           onClick={() => inputRef.current?.click()}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              inputRef.current?.click();
-            }
-          }}
           onDragOver={(e) => {
             e.preventDefault();
             setDragging(true);
@@ -96,74 +97,73 @@ export function UploadBookModal({ open, onOpenChange }: UploadBookModalProps) {
             setDragging(false);
             acceptFile(e.dataTransfer.files?.[0]);
           }}
-          className={[
-            'flex cursor-pointer flex-col items-center justify-center gap-2.5 rounded-[16px] border-[1.5px] border-dashed px-5 py-9 text-center transition-colors',
-            dragging
-              ? 'border-[var(--accent)] bg-[var(--accent-soft)]'
-              : 'border-[var(--divider)] bg-[var(--l1-bg)] hover:border-[var(--accent)] hover:bg-[var(--accent-soft)]/50',
-          ].join(' ')}
+          className={['upload-dropzone', dragging ? 'is-dragging' : ''].join(' ')}
         >
-          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[var(--fill-control)] text-[var(--ink-primary)]">
-            <IconUpload size={22} />
-          </div>
+          <span className="upload-dropzone-icon">
+            <Upload size={22} />
+          </span>
           {selectedFile ? (
-            <div className="max-w-full">
-              <div className="truncate text-[14px] font-semibold text-[var(--ink-primary)]">
+            <span className="max-w-full">
+              <span className="block truncate text-[14px] font-semibold text-[var(--ui-text-primary)]">
                 {selectedFile.name}
-              </div>
-              <div className="mt-0.5 text-[12px] tabular-nums text-[var(--ink-secondary)]">
+              </span>
+              <span className="mt-0.5 block text-[12px] tabular-nums text-[var(--ui-text-secondary)]">
                 {formatBytes(selectedFile.size)}
-              </div>
-            </div>
+              </span>
+            </span>
           ) : (
-            <div>
-              <div className="text-[14px] font-medium text-[var(--ink-primary)]">
+            <span className="block">
+              <span className="block text-[14px] font-medium text-[var(--ui-text-primary)]">
                 选择或拖放书籍文件
-              </div>
-              <div className="mt-1 text-[12px] text-[var(--ink-tertiary)]">
+              </span>
+              <span className="mt-1 block text-[12px] text-[var(--ui-text-muted)]">
                 TXT · EPUB · UMD · CBZ · PDF
-              </div>
-            </div>
+              </span>
+            </span>
           )}
-          <input
-            ref={inputRef}
-            type="file"
-            accept={ACCEPTED_EXT}
-            className="hidden"
-            onChange={(e) => {
-              acceptFile(e.target.files?.[0]);
-              e.target.value = '';
-            }}
-          />
-        </div>
+        </button>
+        <input
+          ref={inputRef}
+          type="file"
+          accept={ACCEPTED_EXT}
+          className="hidden"
+          onChange={(e) => {
+            acceptFile(e.target.files?.[0]);
+            e.target.value = '';
+          }}
+        />
 
         {uploading && (
-          <div className="flex flex-col gap-1.5">
-            <div className="flex justify-between text-[12px] tabular-nums text-[var(--ink-secondary)]">
+          <div className="upload-progress">
+            <div className="flex justify-between text-[12px] tabular-nums text-[var(--ui-text-secondary)]">
               <span>上传中</span>
               <span>{progress}%</span>
             </div>
-            <div className="h-1.5 overflow-hidden rounded-full bg-[var(--fill-control)]">
-              <div
-                className="h-full rounded-full bg-[var(--accent)] transition-[width] duration-150"
-                style={{ width: `${progress}%` }}
-              />
+            <div
+              role="progressbar"
+              aria-label="上传进度"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={progress}
+              className="library-progress-track"
+            >
+              <div style={{ width: `${progress}%` }} />
             </div>
           </div>
         )}
 
         {error && (
-          <div className="rounded-[12px] bg-[var(--danger-soft)] px-3.5 py-2.5 text-[13px] text-[var(--danger)]">
+          <div role="alert" className="settings-alert settings-alert--error">
             {error}
           </div>
         )}
 
-        <div className="flex items-center justify-end gap-2.5 pt-1">
+        <div className="confirm-actions">
           <button
             type="button"
             disabled={uploading}
             onClick={() => handleClose(false)}
-            className="h-9 rounded-full bg-[var(--fill-control)] px-4 text-[13.5px] font-medium text-[var(--ink-primary)] transition-colors hover:bg-[var(--fill-control-hover)] disabled:opacity-45"
+            className="ui-button ui-button--secondary"
           >
             取消
           </button>
@@ -171,9 +171,9 @@ export function UploadBookModal({ open, onOpenChange }: UploadBookModalProps) {
             type="button"
             disabled={!selectedFile || uploading}
             onClick={() => void handleSubmit()}
-            className="h-9 rounded-full bg-[var(--accent)] px-4 text-[13.5px] font-medium text-white transition-colors hover:bg-[var(--accent-hover)] disabled:opacity-45"
+            className="ui-button ui-button--primary"
           >
-            {uploading ? '上传中…' : '上传'}
+            {uploading ? '上传中…' : error ? '重试' : '上传'}
           </button>
         </div>
       </div>

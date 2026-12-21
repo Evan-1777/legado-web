@@ -13,7 +13,7 @@ export interface BuiltinFontOption {
 
 export const BUILTIN_FONTS: BuiltinFontOption[] = [
   { id: 'sys-serif', name: '宋体', cssFamily: 'var(--font-serif)' },
-  { id: 'sys-sans', name: '黑体', cssFamily: 'var(--font-sans)' },
+  { id: 'sys-sans', name: '黑体', cssFamily: 'var(--ui-font-sans)' },
   { id: 'sys-kai', name: '楷体', cssFamily: 'var(--font-kai)' },
 ];
 
